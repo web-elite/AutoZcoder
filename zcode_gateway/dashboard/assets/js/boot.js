@@ -25,15 +25,15 @@ const SECTIONS = [
       load: () => import("./views/accounts.js") },
     { name: "models", icon: "models", poll: 8000,
       load: () => import("./views/models.js") },
-    { title: "Generator", icon: "bolt", children: [
-      { name: "generator", title: "Manual signup", poll: 3000, load: () => import("./views/generator.js") },
-      { name: "generator/auto", title: "Auto Generate", poll: 3000, load: () => import("./views/auto-generate.js") },
-      { name: "generator/mail", title: "Email setup", load: () => import("./views/generator/mail.js") },
+    { title: "Generator", navKey: "nav.item.generator", icon: "bolt", children: [
+      { name: "generator", title: "Manual signup", navKey: "nav.item.manual_signup", poll: 3000, load: () => import("./views/generator.js") },
+      { name: "generator/auto", title: "Auto Generate", navKey: "nav.item.auto_generate", poll: 3000, load: () => import("./views/auto-generate.js") },
+      { name: "generator/mail", title: "Email setup", navKey: "nav.item.email_setup", load: () => import("./views/generator/mail.js") },
     ] },
-    { title: "IP Routes", icon: "swap", children: [
-      { name: "proxy", title: "Proxy pool", poll: 3000, load: () => import("./views/proxy.js") },
+    { title: "IP Routes", navKey: "nav.item.ip_routes", icon: "swap", children: [
+      { name: "proxy", title: "Proxy pool", navKey: "nav.item.proxy_pool", poll: 3000, load: () => import("./views/proxy.js") },
       ...[["psiphon", "Psiphon"], ["surfshark", "Surfshark"]].map(([provider, title]) => ({
-        name: "ip-routes/" + provider, title, poll: 3000,
+        name: "ip-routes/" + provider, title, navKey: "nav.item." + provider, poll: 3000,
         load: async () => {
           const { mountProvider } = await import("./views/generator/vpn.js");
           return { mount: (ctx) => mountProvider(ctx, provider) };
@@ -66,12 +66,12 @@ function buildNav() {
   const link = (item) => el("a", {
     class: "nav-item", href: "#/" + item.name, data: { route: item.name },
     on: { click: closeNav },
-  }, [item.icon ? icon(ICONS[item.icon] || ICONS.dot) : null, el("span", { text: item.title })]);
+  }, [item.icon ? icon(ICONS[item.icon] || ICONS.dot) : null, el("span", { text: t(item.navKey || ("nav.item." + item.name.replaceAll("/", "."))) })]);
   fill(nav, SECTIONS.map((group) => el("div", { class: "nav__group" }, [
-    el("div", { class: "nav__label", text: group.group }),
+    el("div", { class: "nav__label", text: t("nav.group." + group.group) }),
     ...group.items.map((item) => item.children ? el("details", { class: "nav-branch" }, [
       el("summary", { class: "nav-item nav-branch__toggle" }, [
-        icon(ICONS[item.icon]), el("span", { text: item.title }),
+        icon(ICONS[item.icon]), el("span", { text: t(item.navKey) }),
       ]),
       el("div", { class: "nav-branch__children" }, item.children.map(link)),
     ]) : link(item)),
@@ -211,7 +211,7 @@ function wireChrome() {
     paintLang();
     buildNav();
     paintLogin();
-    if (router.currentRoute()) router.refresh();
+    if (router.currentRoute()) router.navigate(router.currentRoute());
   });
   paintLang();
 

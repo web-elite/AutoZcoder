@@ -447,12 +447,14 @@ export async function mount({ root, signal }) {
     const active = document.activeElement;
     const filtering = active?.type === "search" && root.contains(active);
     const selection = filtering
-      ? { start: active.selectionStart, end: active.selectionEnd }
+      ? { value: active.value, start: active.selectionStart, end: active.selectionEnd }
       : null;
     render(root, accs.accounts || [], pool || {}, load, signal, actions, campaign || {}, accs.models);
     if (filtering) {
       const search = root.querySelector('input[type="search"]');
       if (search) {
+        search.value = selection?.value ?? search.value;
+        search.dispatchEvent(new Event("input", { bubbles: true }));
         search.focus({ preventScroll: true });
         if (selection?.start != null && selection?.end != null) {
           try { search.setSelectionRange(selection.start, selection.end); } catch (_) { /* search input */ }

@@ -77,3 +77,39 @@ def test_external_routing_requires_exact_configured_model(tmp_path):
         {"messages": [{"role": "user", "content": "hi"}]},
     ))
     assert wrong_model.status_code == 400
+
+
+def test_external_provider_route_uses_provider_auth_scheme(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import asyncio
+    import json
+    from zcode_gateway.provider_inference import route_openai_chat
+
+    class FakeResponse:
+        status_code = 200
+        text = '{"id":"chatcmpl-test","choices":[{"message":{"role":"assistant","content":"ok"}}]}'
+        def json(self):
+            return json_module.loads(self.text)
+
+    class FakeClient:
+        def __init__(self, **kwargs):
+            pass
+        async def post(self, url, headers, json):
+            assert url == "https://inference.baseten.co/v1/chat/completions"
+            assert headers["Authorization"] == "Api-Key test-key"
+            assert json["model"] == "zai-org/GLM-5.3"
+            return FakeResponse()
+        async def aclose(self):
+            pass
+
+    json_module = json
+    monkeypatch.setattr("zcode_gateway.provider_inference.httpx.AsyncClient", FakeClient)
+    manager = CreditProviderManager(tmp_path / "credits.json")
+    manager.update("baseten", {"enabled": True, "api_keys": ["test-key"]})
+    state = SimpleNamespace(credits=manager)
+    result = asyncio.run(route_openai_chat(
+        None, state, "baseten", "zai-org/GLM-5.3",
+        {"messages": [{"role": "user", "content": "hi"}]},
+    ))
+    assert result.status_code == 200
+    assert json.loads(result.body)["model"] == "baseten::zai-org/GLM-5.3"

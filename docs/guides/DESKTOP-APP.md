@@ -4,13 +4,18 @@ Veyra is the native desktop shell for the local AI Gateway. It runs the same das
 
 ## Windows
 
-The Windows build produces `.local/dist/Veyra.exe`.
+The Windows build produces `.local/dist/Veyra.exe`. The build also compiles the bundled captcha helper, so **Python and Bun are both required** on the build machine.
+
+Install Bun using the [official Windows installation instructions](https://bun.com/docs/installation), then open a new PowerShell window and confirm `bun --version` works.
 
 ```powershell
 python -m venv .venv
+.\.venv\Scripts\python -m pip install --upgrade pip
 .\.venv\Scripts\python -m pip install -r requirements/windows.txt pyinstaller
-.\scripts\build\windows.ps1
+.\scripts\build\windows.ps1 -Clean
 ```
+
+The script synchronizes the captcha helper dependencies from `tools/captcha-mint/bun.lock` and rebuilds `captcha-mint.exe` on every run. It does not install Python packages into a global/system Python; create the project `.venv` as shown above.
 
 On the first normal desktop launch, Veyra registers itself for the current Windows user at sign-in. The notification-area menu includes:
 

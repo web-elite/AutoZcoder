@@ -237,8 +237,12 @@ export async function mount({ root, signal }) {
       ]);
       if (signal.aborted) return;
       const active = document.activeElement;
-      if (!force && active && root.contains(active)) return;
+      // Preserve the search field while typing, but never freeze live quota
+      // updates just because a button, disclosure, or table region has focus.
+      const filtering = active?.type === "search" && root.contains(active);
+      if (!force && filtering) return;
       render(root, data, result.accounts || [], load, actions, actionStatus);
+      if (filtering) root.querySelector('input[type="search"]')?.focus({ preventScroll: true });
     })();
     try { await inFlight; } finally { inFlight = null; }
   };

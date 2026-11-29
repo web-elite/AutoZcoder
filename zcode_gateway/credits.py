@@ -78,7 +78,7 @@ PROVIDERS: dict[str, dict[str, Any]] = {
         "signup_url": "https://fireworks.ai/", "docs_url": "https://docs.fireworks.ai/",
         "model_id": "accounts/fireworks/models/glm-5p3",
         "offer": "One-time trial credit; GLM-5.3 and GLM-5.3-Flash listed in the free trial sample (verify account balance/eligibility).",
-        "offer_status": "verify", "claim_mode": "manual",
+        "offer_status": "trial", "claim_mode": "manual",
         "limits": "10 requests/minute reported without payment method or active credits.",
         "eligibility": "Starter trial credit; no payment method reported as required.", "commercial_use": "Not stated.", "checked_at": "2026-11-26",
         "claim_url": "https://fireworks.ai/",

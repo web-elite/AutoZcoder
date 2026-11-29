@@ -208,6 +208,27 @@ window.view = await mount({root:document.querySelector('#root'),signal:new Abort
         assert "Unknown" in flash.inner_text()
         assert "53,326" in glm54.inner_text()
         assert "52,275" in glm54.inner_text()
+
+        # Live token totals must refresh even while a non-search control has
+        # focus. Adding/removing an account changes the aggregate immediately.
+        glm54.locator("summary").focus()
+        added = account(500, id="added-live", email="added-live@example.invalid")
+        added["quotas"]["GLM-5.4"].update(starts_at=now - 100, resets_at=now + 3600)
+        added["balance_checked_at"] = now - 5
+        accounts.append(added)
+        page.evaluate("window.view.refresh()")
+        page.wait_for_function("""() => {
+          const card = [...document.querySelectorAll('.model-entry')]
+            .find(node => node.innerText.includes('GLM-5.4'));
+          return card && card.innerText.includes('53,826');
+        }""")
+        accounts.pop()
+        page.evaluate("window.view.refresh()")
+        page.wait_for_function("""() => {
+          const card = [...document.querySelectorAll('.model-entry')]
+            .find(node => node.innerText.includes('GLM-5.4'));
+          return card && card.innerText.includes('53,326');
+        }""")
         page.screenshot(path=str(tmp_path / "models-desktop.png"), full_page=True)
         search = page.get_by_role("searchbox")
         search.fill("flash")

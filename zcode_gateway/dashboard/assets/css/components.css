@@ -1143,3 +1143,78 @@
 .text-sm { font-size: var(--text-sm); }
 .text-xs { font-size: var(--text-xs); }
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Veyra brand components ------------------------------------------------ */
+.login__mark {
+  display: block;
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  margin: 0 auto var(--s-5);
+  border-radius: 0;
+  background: none;
+  filter: drop-shadow(0 10px 24px rgb(34 204 112 / .18));
+}
+.login__title {
+  font-size: 23px;
+  font-weight: 800;
+  letter-spacing: .2em;
+}
+.login__sub { max-width: 34ch; margin-inline: auto; line-height: 1.55; }
+
+.card {
+  border-radius: var(--r-xl);
+  box-shadow: 0 10px 36px rgb(0 0 0 / .10);
+}
+.card__head { padding: 18px 22px; }
+.card__body { padding: 22px; }
+.metric {
+  position: relative;
+  min-height: 116px;
+  padding: 18px 18px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  background: linear-gradient(155deg, var(--surface-2), var(--surface));
+  overflow: hidden;
+}
+.metric::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background: linear-gradient(180deg, var(--accent-hover), var(--accent));
+}
+.metric__label {
+  color: var(--fg-muted);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.metric__value {
+  margin-top: 12px;
+  font-size: clamp(20px, 2vw, 27px);
+  line-height: 1.15;
+  font-weight: 780;
+  letter-spacing: -.035em;
+}
+.metric__hint { margin-top: 8px; color: var(--fg-faint); font-size: 11px; line-height: 1.4; }
+.input, .select, textarea.input {
+  border-radius: var(--r-md);
+  border-color: var(--border-strong);
+}
+.btn {
+  border-radius: 10px;
+  font-weight: 650;
+}
+.btn--primary {
+  box-shadow: 0 5px 16px rgb(34 204 112 / .14);
+}
+.table th {
+  color: var(--fg-faint);
+  font-size: 10px;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+.badge { border-radius: 999px; font-weight: 700; }

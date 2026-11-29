@@ -15,6 +15,7 @@ from .deps import client_key, get_state
 from .service import NoAccountsAvailable, UpstreamFailure, aggregate_openai_stream
 from .translate_anthropic import extract_stream_error, stream_had_content
 from .upstream import openai_error
+from .provider_inference import route_openai_chat
 
 router = APIRouter(tags=["openai"])
 
@@ -44,7 +45,15 @@ async def list_models(request: Request, key: str = Depends(client_key)) -> dict:
     state = get_state(request)
     if state.catalog is not None:
         await state.catalog.refresh_if_due()
-    return {"object": "list", "data": state.registry.catalogue()}
+    data = state.registry.catalogue()
+    credits = getattr(state, "credits", None)
+    if credits is not None:
+        for provider in credits.list()["providers"]:
+            if provider["enabled"] and provider["has_keys"] and provider.get("model_id"):
+                model_name = provider["id"] + "::" + provider["model_id"]
+                data.append({"id": model_name, "object": "model", "created": 0,
+                             "owned_by": provider["name"]})
+    return {"object": "list", "data": data}
 
 
 @router.get("/models")
@@ -73,6 +82,10 @@ async def chat_completions(
                                "list of message objects")
 
     requested = body.get("model")
+    if isinstance(requested, str) and "::" in requested:
+        provider_id, provider_model = requested.split("::", 1)
+        if provider_id and provider_model:
+            return await route_openai_chat(request, state, provider_id, provider_model, body)
     upstream_model = state.registry.resolve(requested, "openai")
     variant = state.registry.variant_for(upstream_model)
 

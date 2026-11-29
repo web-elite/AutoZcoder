@@ -95,10 +95,16 @@ export const api = {
 
 /** True when the current key (or none at all) is accepted. */
 export async function probe() {
+  // A stuck WebView2 loopback request must never leave both the app and login
+  // gate hidden forever. Abort the first dashboard probe after eight seconds.
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    await api.get("/admin/dash/server");
+    await api.get("/admin/dash/server", { signal: controller.signal });
     return true;
   } catch (_) {
     return false;
+  } finally {
+    clearTimeout(timeout);
   }
 }

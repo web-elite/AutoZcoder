@@ -176,7 +176,7 @@ def create_tray_icon(on_show: Callable[[], None], on_exit: Callable[[], None]):
     return pystray.Icon("veyra", tray_image(), "Veyra AI Gateway", menu=menu)
 
 
-def create_qt_tray_icon(window, on_exit: Callable[[], None]):
+def create_qt_tray_icon(on_show: Callable[[], None], on_exit: Callable[[], None]):
     """Create a native Qt tray menu on Linux; it shares pywebview's Qt loop."""
     from PyQt6.QtGui import QAction, QIcon, QImage, QPixmap
     from PyQt6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
@@ -196,7 +196,7 @@ def create_qt_tray_icon(window, on_exit: Callable[[], None]):
 
     menu = QMenu()
     open_action = QAction("Open Veyra", menu)
-    open_action.triggered.connect(window.show)
+    open_action.triggered.connect(on_show)
     menu.addAction(open_action)
 
     startup_action = QAction("Launch at system login", menu)
@@ -212,7 +212,7 @@ def create_qt_tray_icon(window, on_exit: Callable[[], None]):
 
     tray.setContextMenu(menu)
     tray.activated.connect(
-        lambda reason: window.show()
+        lambda reason: on_show()
         if reason in (QSystemTrayIcon.ActivationReason.Trigger,
                       QSystemTrayIcon.ActivationReason.DoubleClick)
         else None)

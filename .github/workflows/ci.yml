@@ -1,14 +1,12 @@
 name: ci
 
-# Fast test gate on every push/PR to main: catches breakage BEFORE it lands
-# in a tagged release (release.yml only runs on v* tags, so a broken main
-# used to build a broken exe with no warning).
+# Fast test gate on every push/PR to main and the Persian validation branch.
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, "test/v3.0.0-fa-en"]
   pull_request:
-    branches: [main, master]
+    branches: [main, master, "test/v3.0.0-fa-en"]
 
 permissions:
   contents: read
@@ -37,21 +35,20 @@ jobs:
       - name: Create venv + install deps
         run: |
           python -m venv .venv
-          .\.venv\Scripts\python -m pip install --upgrade pip
-          .\.venv\Scripts\python -m pip install -r requirements/windows.txt -r requirements/dev.txt
+          .\\.venv\\Scripts\\python -m pip install --upgrade pip
+          .\\.venv\\Scripts\\python -m pip install -r requirements/windows.txt -r requirements/dev.txt
       - name: "Ruff (runtime-error subset: undefined names, syntax, duplicate keys)"
         run: |
-          .\.venv\Scripts\python -m pip install ruff
-          .\.venv\Scripts\python -m ruff check --select E9,F63,F7,F82,F811,F841 zcode_gateway generator gui_main.py
+          .\\.venv\\Scripts\\python -m pip install ruff
+          .\\.venv\\Scripts\\python -m ruff check --select E9,F63,F7,F82,F811,F841 zcode_gateway generator gui_main.py
       - name: Run tests
-        run: .\.venv\Scripts\python -m pytest tests -q
+        run: .\\.venv\\Scripts\\python -m pytest tests -q
       - name: Syntax check generator package
         run: |
-          .\.venv\Scripts\python -m py_compile generator\main.py generator\invite_claim.py generator\captcha_solver.py generator\proxy_pool.py generator\fingerprint.py generator\claim100.py
+          .\\.venv\\Scripts\\python -m py_compile generator\\main.py generator\\invite_claim.py generator\\captcha_solver.py generator\\proxy_pool.py generator\\fingerprint.py generator\\claim100.py
 
   test-linux:
-    # the Linux port is a supported target (headless VPS + dashboard): the
-    # suite must pass cross-platform on every push, not only on Windows
+    # The Linux port is a supported target: test it on every push too.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -35,8 +35,9 @@ if ($Clean) {
 $ProgressPreference = "SilentlyContinue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-if (-not [Environment]::Is64BitOperatingSystem -or
-    [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString() -ne "X64") {
+$nativeArchitecture = $env:PROCESSOR_ARCHITECTURE
+if ($env:PROCESSOR_ARCHITEW6432) { $nativeArchitecture = $env:PROCESSOR_ARCHITEW6432 }
+if (-not [Environment]::Is64BitOperatingSystem -or [IntPtr]::Size -ne 8 -or $nativeArchitecture -ne "AMD64") {
     throw "Veyra Windows builds currently require 64-bit PowerShell on 64-bit Windows (x64). Open the x64 PowerShell and retry."
 }
 

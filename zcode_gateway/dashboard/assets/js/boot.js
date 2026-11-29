@@ -12,7 +12,7 @@ import * as notifications from "./core/notifications.js";
 import { ICONS } from "./core/icons.js";
 const t = i18n.t;
 
-let gatewayReachable = true;
+let gatewayReachable = false;
 
 // True once a key has been accepted. Guards the auth handler so the probe at
 // startup cannot report a rejection for a key the user never entered.

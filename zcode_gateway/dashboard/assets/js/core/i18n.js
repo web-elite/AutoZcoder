@@ -27,7 +27,7 @@ const en = {
   "topbar.description.analytics": "Usage, token consumption and request performance over time.",
   "topbar.description.logs": "Recent gateway events, warnings and request diagnostics.",
   "topbar.description.settings": "Security, networking, routing and runtime preferences.",
-  "topbar.description.guide": "Setup instructions, API examples and troubleshooting."
+  "topbar.description.guide": "Setup instructions, API examples and troubleshooting.",
   "topbar.title.credits": "Free GLM Credits",
   "nav.item.credits": "Free GLM Credits",
   "credits.title": "Free GLM provider manager",
@@ -137,23 +137,15 @@ const en = {
   // ---- settings view -----------------------------------------------------
   "settings.title": "Settings",
 
-
   "settings.sections": "Settings sections",
   "settings.on": "On",
   "settings.off": "Off",
-
-
 
   "settings.no.changes": "No changes",
   "settings.unsaved.one": "1 unsaved change",
   "settings.unsaved.n": "{n} unsaved changes",
 
-
-
   "settings.save.error": "save: {msg}",
-
-
-
 
   "settings.keys.btn": "Regenerate keys…",
   "settings.keys.confirm.title": "Regenerate keys?",
@@ -592,7 +584,6 @@ const en = {
 
   // ---- generator setup -----------------------------------------------------
 
-
   "setup.locate.find": "Find it automatically",
   "setup.locate.find.help": "Searches beside the app, your home folder, Documents and common clone paths.",
 
@@ -601,13 +592,11 @@ const en = {
   "setup.locate.path_btn": "Use this folder",
   "setup.locate.enter_path": "Enter a folder path first.",
 
-
   "setup.locate.toast": "ZCODEAUTO connected",
   "setup.progress.checking": "Checking Python, packages and Chromium. This may take a few seconds...",
   "setup.progress.busy": "Checking environment... On a busy server this can take 10-30 seconds.",
   "setup.btn.checking": "Checking...",
   "setup.btn.all_ok": "Everything installed",
-
 
   "setup.toast.ready": "Environment ready",
 
@@ -1241,23 +1230,15 @@ const fa = {
   // ---- settings view -----------------------------------------------------
   "settings.title": "تنظیمات",
 
-
   "settings.sections": "بخش‌های تنظیمات",
   "settings.on": "روشن",
   "settings.off": "خاموش",
-
-
 
   "settings.no.changes": "تغییری نیست",
   "settings.unsaved.one": "۱ تغییر ذخیره‌نشده",
   "settings.unsaved.n": "{n} تغییر ذخیره‌نشده",
 
-
-
   "settings.save.error": "خطا در ذخیره: {msg}",
-
-
-
 
   "settings.keys.btn": "تولید دوباره کلیدها…",
   "settings.keys.confirm.title": "کلیدها دوباره تولید شود؟",
@@ -1696,7 +1677,6 @@ const fa = {
 
   // ---- generator setup -----------------------------------------------------
 
-
   "setup.locate.find": "پیدا کردن خودکار",
   "setup.locate.find.help": "کنار اپ، پوشه خانگی، Documents و مسیرهای رایج کلاون رو جستجو میکنه.",
 
@@ -1705,13 +1685,11 @@ const fa = {
   "setup.locate.path_btn": "استفاده از این پوشه",
   "setup.locate.enter_path": "اول مسیر پوشه رو وارد کن.",
 
-
   "setup.locate.toast": "ZCODEAUTO وصل شد",
   "setup.progress.checking": "پایتون، بسته‌ها و کرومیوم داره بررسی میشه. ممکنه چند ثانیه بکشه...",
   "setup.progress.busy": "در حال بررسی محیط... روی سرور شلوغ ممکنه ۱۰ تا ۳۰ ثانیه بکشه.",
   "setup.btn.checking": "داره بررسی میکنه...",
   "setup.btn.all_ok": "همه نصبه",
-
 
   "setup.toast.ready": "محیط آماده شد",
 

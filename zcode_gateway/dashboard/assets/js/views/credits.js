@@ -7,6 +7,8 @@ import { t } from "../core/i18n.js";
 function providerCard(p, signal, reload) {
   const enabled = el("input", { type: "checkbox", checked: p.enabled });
   const model = el("input", { class: "input", value: p.model_id || "", placeholder: t("credits.model_placeholder") });
+  const routeModel = el("code", { text: p.id + "::" + (p.model_id || "<model-id>") });
+  model.addEventListener("input", () => { routeModel.textContent = p.id + "::" + (model.value.trim() || "<model-id>"); });
   const keys = el("textarea", { class: "input", rows: 3, placeholder: p.has_keys
     ? t("credits.keys_saved", { n: p.key_count }) : t("credits.keys_placeholder") });
   keys.autocomplete = "off";
@@ -64,6 +66,7 @@ function providerCard(p, signal, reload) {
       el("a", { href: p.claim_url, target: "_blank", rel: "noopener noreferrer", text: t("credits.claim") }),
     ]),
     el("label", { class: "field" }, [el("span", { class: "field__label", text: t("credits.model") }), model]),
+    el("div", { class: "field__help" }, [t("credits.route_model") + " ", routeModel]),
     el("label", { class: "field" }, [el("span", { class: "field__label", text: t("credits.api_keys") }), keys]),
     el("p", { class: "field__help", text: t("credits.keys_help") }),
     el("div", { class: "row row--tight" }, [save, test, clear]),

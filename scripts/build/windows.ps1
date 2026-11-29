@@ -30,32 +30,213 @@ if ($Clean) {
     }
 }
 
-# find a python (prefer the venv; a PATH python is used read-only, never pip-installed into)
-$py = Join-Path $Here ".venv\Scripts\python.exe"
-$usingVenv = Test-Path $py
-if (-not $usingVenv) { $py = (Get-Command python -ErrorAction Stop).Source }
-Write-Host "  python : $py$(if (-not $usingVenv) { '  (no .venv — will NOT pip install)' })"
+# Bootstrap every build prerequisite locally. No admin rights or global package
+# installations are required; all tools live under .local/tools and .venv.
+$ProgressPreference = "SilentlyContinue"
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-# make sure the build deps are present (install only into the project venv —
-# installing into a shared/system Python mutates the user's machine)
-& $py -c "import PyInstaller" 2>$null
-$needInstaller = $LASTEXITCODE -ne 0
-& $py -c "import yaml, httpx, fastapi, uvicorn, socks, webview, pystray, PIL, requests, urllib3, socksio, certifi, truststore, cryptography, importlib.util; assert importlib.util.find_spec('clr')" 2>$null
-$needRuntime = $LASTEXITCODE -ne 0
-if (($needInstaller -or $needRuntime) -and -not $usingVenv) {
-    throw "build deps missing and no .venv found at $Here\.venv - " +
-          "create it first:  python -m venv .venv; .\.venv\Scripts\python -m pip install -r requirements/windows.txt pyinstaller"
+if (-not [Environment]::Is64BitOperatingSystem -or
+    [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString() -ne "X64") {
+    throw "Veyra Windows builds currently require 64-bit PowerShell on 64-bit Windows (x64). Open the x64 PowerShell and retry."
 }
-if ($needInstaller) {
-    Write-Host "  installing pyinstaller (venv)..." -ForegroundColor Yellow
-    & $py -m pip install --upgrade pyinstaller
-    if ($LASTEXITCODE -ne 0) { throw "PyInstaller installation failed" }
+
+$toolRoot = Join-Path $Here ".local\tools"
+$downloadRoot = Join-Path $toolRoot "downloads"
+New-Item -ItemType Directory -Force -Path $downloadRoot | Out-Null
+
+function Save-VerifiedDownload {
+    param(
+        [Parameter(Mandatory=$true)][string]$Url,
+        [Parameter(Mandatory=$true)][string]$Destination,
+        [Parameter(Mandatory=$true)][string]$Sha256
+    )
+    $parent = Split-Path -Parent $Destination
+    New-Item -ItemType Directory -Force -Path $parent | Out-Null
+    if (Test-Path -LiteralPath $Destination) {
+        Remove-Item -LiteralPath $Destination -Force
+    }
+    Write-Host "  downloading $([IO.Path]::GetFileName($Destination))..." -ForegroundColor Yellow
+    try {
+        Invoke-WebRequest -Uri $Url -OutFile $Destination -UseBasicParsing
+    } catch {
+        Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+        throw "Download failed from $Url. Check your internet/proxy connection. $($_.Exception.Message)"
+    }
+    $actual = (Get-FileHash -LiteralPath $Destination -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($actual -ne $Sha256.ToLowerInvariant()) {
+        Remove-Item -LiteralPath $Destination -Force -ErrorAction SilentlyContinue
+        throw "SHA-256 verification failed for $Url. Expected $Sha256, received $actual"
+    }
 }
-if ($needRuntime) {
-    Write-Host "  installing runtime deps (venv)..." -ForegroundColor Yellow
-    & $py -m pip install -r (Join-Path $Here "requirements\windows.txt")
-    if ($LASTEXITCODE -ne 0) { throw "Runtime dependency installation failed" }
+
+function Test-Python313 {
+    param([string]$Executable)
+    if (-not $Executable -or -not (Test-Path -LiteralPath $Executable -PathType Leaf)) { return $false }
+    & $Executable -c "import sys; raise SystemExit(0 if sys.version_info[:2] == (3, 13) else 1)" 2>$null | Out-Null
+    return ($LASTEXITCODE -eq 0)
 }
+
+function Test-WebView2Runtime {
+    $client = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+    $keys = @(
+        "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$client",
+        "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$client",
+        "HKCU:\Software\Microsoft\EdgeUpdate\Clients\$client"
+    )
+    foreach ($key in $keys) {
+        $entry = Get-ItemProperty -LiteralPath $key -Name pv -ErrorAction SilentlyContinue
+        if ($entry -and $entry.pv) {
+            try {
+                if ([version]$entry.pv -gt [version]"0.0.0.0") { return $true }
+            } catch {}
+        }
+    }
+    return $false
+}
+
+# 1) Python 3.13.17 — last Python 3.13 release with official Windows installers.
+# Install into the project so the build remains independent of system Python.
+$venvDir = Join-Path $Here ".venv"
+$venvPython = Join-Path $venvDir "Scripts\python.exe"
+$py = $null
+
+if (Test-Python313 $venvPython) {
+    $py = $venvPython
+    Write-Host "  Python : reusing project virtual environment" -ForegroundColor Green
+} else {
+    $systemPython = $null
+    $launcher = Get-Command py.exe -ErrorAction SilentlyContinue
+    if ($launcher) {
+        $candidate = (& $launcher.Source -3.13 -c "import sys; print(sys.executable)" 2>$null | Select-Object -Last 1)
+        if ($LASTEXITCODE -eq 0 -and (Test-Python313 ([string]$candidate).Trim())) {
+            $systemPython = ([string]$candidate).Trim()
+        }
+    }
+    if (-not $systemPython) {
+        $pythonCommand = Get-Command python.exe -ErrorAction SilentlyContinue
+        if ($pythonCommand -and (Test-Python313 $pythonCommand.Source)) {
+            $systemPython = $pythonCommand.Source
+        }
+    }
+
+    if (-not $systemPython) {
+        $pythonVersion = "3.13.17"
+        $pythonInstaller = Join-Path $downloadRoot "python-$pythonVersion-amd64.exe"
+        $pythonUrl = "https://www.python.org/ftp/python/$pythonVersion/python-$pythonVersion-amd64.exe"
+        $pythonSha256 = "5da012101ba2e17113a9a1cd901e9ce1441086f2b7ecb5de06ec94163899a190"
+        Save-VerifiedDownload -Url $pythonUrl -Destination $pythonInstaller -Sha256 $pythonSha256
+
+        $pythonHome = Join-Path $toolRoot "python-$pythonVersion"
+        if (Test-Path -LiteralPath $pythonHome) {
+            Remove-Item -LiteralPath $pythonHome -Recurse -Force
+        }
+        New-Item -ItemType Directory -Force -Path $pythonHome | Out-Null
+        Write-Host "  installing Python $pythonVersion locally..." -ForegroundColor Yellow
+        & $pythonInstaller /quiet "InstallAllUsers=0" "TargetDir=$pythonHome" "PrependPath=0" "Include_pip=1" "Include_launcher=0" "Include_test=0" "Shortcuts=0"
+        $pythonInstallCode = $LASTEXITCODE
+        if ($pythonInstallCode -notin @(0, 3010)) {
+            throw "Python installer failed with exit code $pythonInstallCode"
+        }
+        $systemPython = Join-Path $pythonHome "python.exe"
+    }
+
+    if (-not (Test-Python313 $systemPython)) {
+        throw "Could not locate or install a working Python 3.13 interpreter."
+    }
+
+    # Recreate only this project's disposable virtual environment when its
+    # interpreter is missing or points at a different Python minor version.
+    if (Test-Path -LiteralPath $venvDir) {
+        Write-Host "  recreating incompatible .venv..." -ForegroundColor Yellow
+        Remove-Item -LiteralPath $venvDir -Recurse -Force
+    }
+    Write-Host "  creating project virtual environment..." -ForegroundColor Yellow
+    & $systemPython -m venv $venvDir
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $venvPython)) {
+        throw "Python could not create the project .venv"
+    }
+    $py = $venvPython
+}
+
+# Always reconcile project dependencies. pip writes only into .venv.
+Write-Host "  checking/installing Python build dependencies..." -ForegroundColor Yellow
+& $py -m ensurepip --upgrade
+if ($LASTEXITCODE -ne 0) { throw "Python ensurepip failed" }
+& $py -m pip install --disable-pip-version-check --upgrade pip
+if ($LASTEXITCODE -ne 0) { throw "pip bootstrap/upgrade failed" }
+& $py -m pip install --disable-pip-version-check -r (Join-Path $Here "requirements\windows.txt") pyinstaller
+if ($LASTEXITCODE -ne 0) { throw "Python runtime/build dependency installation failed" }
+
+& $py -c "import PyInstaller, yaml, httpx, fastapi, uvicorn, socks, webview, pystray, PIL, requests, urllib3, socksio, certifi, truststore, cryptography, clr"
+if ($LASTEXITCODE -ne 0) { throw "One or more required Python modules are still unavailable after installation" }
+Write-Host "  Python environment ready: $py" -ForegroundColor Green
+
+# 2) Bun 1.3.14 — pinned to the same version used by CI and bun.lock.
+# Use an existing matching install; otherwise download the official baseline
+# x64 archive, verify its published SHA-256, and keep it project-local.
+$bunVersion = "1.3.14"
+$bunDir = Join-Path $toolRoot "bun-$bunVersion"
+$bunExe = Join-Path $bunDir "bun.exe"
+$systemBun = Get-Command bun.exe -ErrorAction SilentlyContinue
+$useSystemBun = $false
+if ($systemBun) {
+    $reported = (& $systemBun.Source --version 2>$null | Select-Object -Last 1)
+    if ($LASTEXITCODE -eq 0 -and ([string]$reported).Trim() -eq $bunVersion) {
+        $bunExe = $systemBun.Source
+        $useSystemBun = $true
+    }
+}
+if (-not $useSystemBun) {
+    $localVersion = $null
+    if (Test-Path -LiteralPath $bunExe -PathType Leaf) {
+        $localVersion = (& $bunExe --version 2>$null | Select-Object -Last 1)
+    }
+    if (([string]$localVersion).Trim() -ne $bunVersion) {
+        $bunZip = Join-Path $downloadRoot "bun-windows-x64-baseline-$bunVersion.zip"
+        $bunUrl = "https://github.com/oven-sh/bun/releases/download/bun-v$bunVersion/bun-windows-x64-baseline.zip"
+        $bunSha256 = "538f9c846355d9e847b2671bc00c47da4229a0befb24df3282b739770f3b475f"
+        Save-VerifiedDownload -Url $bunUrl -Destination $bunZip -Sha256 $bunSha256
+        $bunExtract = Join-Path $downloadRoot "bun-extract-$bunVersion"
+        if (Test-Path -LiteralPath $bunExtract) {
+            Remove-Item -LiteralPath $bunExtract -Recurse -Force
+        }
+        Expand-Archive -LiteralPath $bunZip -DestinationPath $bunExtract -Force
+        $downloadedBun = Get-ChildItem -LiteralPath $bunExtract -Filter "bun.exe" -File -Recurse | Select-Object -First 1
+        if (-not $downloadedBun) { throw "The official Bun archive did not contain bun.exe" }
+        New-Item -ItemType Directory -Force -Path $bunDir | Out-Null
+        Copy-Item -LiteralPath $downloadedBun.FullName -Destination $bunExe -Force
+        Remove-Item -LiteralPath $bunExtract -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    $bunVersionCheck = (& $bunExe --version 2>$null | Select-Object -Last 1)
+    if ($LASTEXITCODE -ne 0 -or ([string]$bunVersionCheck).Trim() -ne $bunVersion) {
+        throw "Bun $bunVersion installation failed validation."
+    }
+}
+Write-Host "  Bun     : $bunVersion ($bunExe)" -ForegroundColor Green
+
+# 3) WebView2 Evergreen Runtime — the desktop window needs this at run time.
+# Microsoft documents the bootstrapper's un-elevated install as per-user.
+if (-not (Test-WebView2Runtime)) {
+    $webviewInstaller = Join-Path $downloadRoot "MicrosoftEdgeWebView2Setup.exe"
+    $webviewUrl = "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
+    Write-Host "  WebView2 Runtime missing; downloading Microsoft's official bootstrapper..." -ForegroundColor Yellow
+    Invoke-WebRequest -Uri $webviewUrl -OutFile $webviewInstaller -UseBasicParsing
+    Write-Host "  installing WebView2 Runtime for the current user..." -ForegroundColor Yellow
+    & $webviewInstaller /silent /install
+    $webviewCode = $LASTEXITCODE
+    if ($webviewCode -notin @(0, 3010)) {
+        throw "WebView2 Runtime installer failed with exit code $webviewCode"
+    }
+    $webviewReady = $false
+    for ($attempt = 0; $attempt -lt 15; $attempt++) {
+        if (Test-WebView2Runtime) { $webviewReady = $true; break }
+        Start-Sleep -Seconds 2
+    }
+    if (-not $webviewReady) {
+        throw "WebView2 installer finished but its runtime registry entry was not found."
+    }
+}
+Write-Host "  WebView2 Runtime ready" -ForegroundColor Green
 
 $mode = if ($Console) { "--console" } else { "--windowed" }
 

@@ -38,8 +38,67 @@
   // shell: the static JS modules are never rewritten.
   window.__GW_ADMIN_KEY__ = sessionStorage.getItem("gw-admin-key") || "";
 </script>
+<script>
+  // Keep a visible startup surface until the dashboard or login gate is ready.
+  // This is intentionally inline so it still appears when the module bundle fails.
+  window.__veyraStartup = (() => {
+    let timer = 0;
+    const screen = () => document.getElementById("startup-screen");
+    const fail = (title, detail) => {
+      const root = screen();
+      if (!root) return;
+      clearTimeout(timer);
+      root.hidden = false;
+      root.dataset.state = "error";
+      const heading = document.getElementById("startup-title");
+      const message = document.getElementById("startup-detail");
+      const link = document.getElementById("startup-browser-link");
+      if (heading) heading.textContent = title || "Veyra could not load the dashboard";
+      if (message) message.textContent = detail || "The local gateway is running, but its interface did not finish loading.";
+      if (link) link.hidden = false;
+      root.setAttribute("aria-busy", "false");
+    };
+    const ready = () => {
+      clearTimeout(timer);
+      const root = screen();
+      if (root) root.hidden = true;
+    };
+    window.addEventListener("error", (event) => {
+      if (event.target && event.target.tagName === "SCRIPT") {
+        fail("The dashboard script could not be loaded",
+             "A required JavaScript file failed to load. Open the dashboard in your browser to continue.");
+      } else if (event.error) {
+        fail("The dashboard encountered a JavaScript error",
+             String(event.error.message || event.message || event.error).slice(0, 400));
+      }
+    }, true);
+    window.addEventListener("unhandledrejection", (event) => {
+      const reason = event.reason;
+      fail("The dashboard could not initialize",
+           String(reason && (reason.message || reason) || "An asynchronous startup task failed").slice(0, 400));
+    });
+    timer = window.setTimeout(() => {
+      fail("Veyra is taking longer than expected",
+           "The application window opened, but the dashboard did not finish initializing. You can open the same local dashboard in your default browser.");
+    }, 15000);
+    return { ready, fail };
+  })();
+</script>
 </head>
 <body>
+
+<div class="startup-screen" id="startup-screen" role="status" aria-live="polite" aria-busy="true">
+  <div class="startup-card">
+    <img class="startup-logo" src="/dash/assets/brand/veyra.svg" alt="Veyra">
+    <div class="startup-brand">VEYRA</div>
+    <div class="startup-spinner" aria-hidden="true"></div>
+    <h1 class="startup-title" id="startup-title">Starting Veyra</h1>
+    <p class="startup-detail" id="startup-detail">Connecting to your local AI Gateway…</p>
+    <a class="startup-browser-link" id="startup-browser-link" href="/dash" target="_blank" rel="noopener" hidden>
+      Open dashboard in your browser
+    </a>
+  </div>
+</div>
 
 <div class="app" id="app" hidden>
   <aside class="sidebar" id="sidebar">

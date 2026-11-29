@@ -117,7 +117,7 @@ function Get-PythonBuildRuntime {
 
     # Accept supported stable CPython lines used by the current dependency set.
     # This intentionally probes the interpreter, not just a WindowsApps alias.
-    $probe = Invoke-CapturedProcess -FilePath $Executable -Arguments '-c "import sys; print(str(sys.version_info.major)+\".\"+str(sys.version_info.minor)); print(sys.executable)"'
+    $probe = Invoke-CapturedProcess -FilePath $Executable -Arguments '-c "import sys; print(str(sys.version_info.major)+''.''+str(sys.version_info.minor)); print(sys.executable)"'
     if ($probe.ExitCode -ne 0) { return $null }
 
     $lines = @($probe.StdOut -split "\r?\n" | Where-Object { $_.Trim() })
@@ -297,7 +297,18 @@ $py = $venvPython
 # Always reconcile project dependencies. pip writes only into .venv.
 Write-Host "  checking/installing Python build dependencies..." -ForegroundColor Yellow
 & $py -m ensurepip --upgrade
-if ($LASTEXITCODE -ne 0) { throw "Python ensurepip failed" }
+if ($LASTEXITCODE -ne 0) {
+    # The CPython NuGet build package may be leaner than the full installer.
+    # Bootstrap pip from its official source only when ensurepip is unavailable.
+    & $py -m pip --version 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        $getPip = Join-Path $downloadRoot "get-pip.py"
+        Write-Host "  ensurepip unavailable; downloading pip bootstrap from PyPA..." -ForegroundColor Yellow
+        Invoke-WebRequest -Uri "https://bootstrap.pypa.io/get-pip.py" -OutFile $getPip -UseBasicParsing
+        & $py $getPip --disable-pip-version-check
+        if ($LASTEXITCODE -ne 0) { throw "pip bootstrap failed" }
+    }
+}
 & $py -m pip install --disable-pip-version-check --upgrade pip
 if ($LASTEXITCODE -ne 0) { throw "pip bootstrap/upgrade failed" }
 & $py -m pip install --disable-pip-version-check -r (Join-Path $Here "requirements\windows.txt") pyinstaller

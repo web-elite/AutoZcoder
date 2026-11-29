@@ -12,6 +12,8 @@ import * as notifications from "./core/notifications.js";
 import { ICONS } from "./core/icons.js";
 const t = i18n.t;
 
+let gatewayReachable = true;
+
 // True once a key has been accepted. Guards the auth handler so the probe at
 // startup cannot report a rejection for a key the user never entered.
 let signedIn = false;
@@ -100,6 +102,7 @@ const closeNav = () => {
 /* ------------------------------------------------------------- status ---- */
 
 function paintStatus(up) {
+  gatewayReachable = !!up;
   $("#chip-gateway").title = t("chip.gateway.title");
   $("#dot-gateway").className = "dot " + (up ? "dot--ok dot--live" : "dot--err");
   $("#chip-gateway-text").textContent = up ? t("chip.online") : t("chip.offline");
@@ -212,11 +215,27 @@ function wireChrome() {
     langBtn.title = t("lang.toggle");
     langBtn.setAttribute("aria-label", t("lang.toggle"));
   };
+  const paintChromeLabels = () => {
+    paintTheme();
+    $("#nav").setAttribute("aria-label", t("nav.aria"));
+    $("#nav-toggle").title = t("nav.toggle");
+    $("#nav-toggle").setAttribute("aria-label", t("nav.toggle"));
+    $("#btn-notify").title = t("notifications.title");
+    $("#btn-notify").setAttribute("aria-label", t("notifications.title"));
+    $("#btn-update").title = t("updates.title");
+    $("#btn-update").setAttribute("aria-label", t("updates.title"));
+    $("#btn-refresh").title = t("common.refresh");
+    $("#btn-refresh").setAttribute("aria-label", t("common.refresh"));
+    $("#chip-gateway").title = t("chip.gateway.title");
+  };
   langBtn.addEventListener("click", () => {
     i18n.toggle();
     paintLang();
     buildNav();
     paintLogin();
+    paintChromeLabels();
+    paintStatus(gatewayReachable);
+    paintChips();
     if (router.currentRoute()) router.navigate(router.currentRoute());
   });
   paintLang();

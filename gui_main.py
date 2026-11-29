@@ -295,7 +295,7 @@ def _offer_webview2_or_browser(url: str) -> bool:
         "This window needs the Microsoft WebView2 runtime, which is not installed.\n\n"
         "Yes — download & install WebView2 now (recommended, ~2 MB, one time).\n"
         "No  — open the dashboard in your web browser instead.",
-        "Zcode Gateway — WebView2 missing", 0x24)      # MB_ICONWARNING|YESNO
+        "Veyra — WebView2 missing", 0x24)      # MB_ICONWARNING|YESNO
     if rc == 6:                                        # IDYES
         import subprocess
         try:
@@ -467,7 +467,7 @@ def main() -> None:
         return True
 
     window.events.closing += on_window_closing
-    gui_backend = "edgechromium" if os.name == "nt" else None
+    gui_backend = "edgechromium" if os.name == "nt" else "gtk"
     webview.start(gui=gui_backend)
 
     if tray is not None:

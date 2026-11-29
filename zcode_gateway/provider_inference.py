@@ -92,7 +92,7 @@ async def route_openai_chat(request: Request, state: Any, provider_id: str,
                 return JSONResponse(data, status_code=200)
             if response.status_code in (401, 500, 502, 503, 504) and index + 1 < len(keys):
                 continue
-            return error(response.status_code if response.status_code in (400,401,403,404,429) else 502,
+            return error(response.status_code if response.status_code in (400,401,402,403,404,408,413,422,429) else 502,
                          "provider_error", last_body)
         except httpx.HTTPError as exc:
             last_body = type(exc).__name__

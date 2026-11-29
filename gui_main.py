@@ -324,23 +324,50 @@ def main() -> None:
     _server_error = None
     _server_failed.clear()
     _fix_streams()
+
     import argparse
-    parser = argparse.ArgumentParser(description='Zcode Gateway desktop or headless server')
-    parser.add_argument('--headless', action='store_true')
-    parser.add_argument('--config')
+    from zcode_gateway.desktop import initialize_startup, set_startup_enabled
+
+    parser = argparse.ArgumentParser(description="Veyra AI Gateway desktop or headless server")
+    parser.add_argument("--headless", action="store_true", help="run the API gateway without a desktop window")
+    parser.add_argument("--background", action="store_true", help="start directly in the system tray")
+    parser.add_argument("--config", help="path to config.yaml")
+    parser.add_argument("--install-startup", action="store_true", help="enable launch at Windows/Linux login")
+    parser.add_argument("--uninstall-startup", action="store_true", help="disable launch at Windows/Linux login")
+    parser.add_argument("--no-startup", action="store_true", help="do not enable login launch on this first run")
     args = parser.parse_args()
-    configured = args.config or os.environ.get('ZCODE_GATEWAY_CONFIG')
+
+    if args.install_startup or args.uninstall_startup:
+        ok = set_startup_enabled(args.install_startup)
+        if not ok:
+            _notify("Veyra could not update the current user's startup entry.")
+            raise SystemExit(1)
+        _notify("Veyra will start at system login." if args.install_startup
+                else "Veyra has been removed from system startup.")
+        return
+
+    configured = args.config or os.environ.get("ZCODE_GATEWAY_CONFIG")
     if configured:
-        cfg_path = Path(configured).resolve()
-        os.environ['ZCODE_GATEWAY_CONFIG'] = str(cfg_path)
+        cfg_path = Path(configured).expanduser().resolve()
+        os.environ["ZCODE_GATEWAY_CONFIG"] = str(cfg_path)
     else:
         cfg_path = _bootstrap_config()
+
     if args.headless:
         try:
             _run_server()
         except BaseException as exc:
             raise SystemExit(1) from exc
         return
+
+    # First desktop launch enables login startup by default. An explicit tray
+    # opt-out is persisted, so a later manual launch does not silently re-enable it.
+    startup_ok = initialize_startup(disabled_for_this_launch=args.no_startup)
+    if args.no_startup:
+        _desktop_log.info("System startup integration disabled by command line")
+    elif not startup_ok:
+        _desktop_log.warning("Could not register the Veyra startup entry")
+
     from zcode_gateway.config import load_config
     cfg = load_config(cfg_path)
     origin, ca_file = cfg.server.child_connection()
@@ -349,67 +376,115 @@ def main() -> None:
     global _last_gateway_origin, _last_gateway_context
     _last_gateway_origin = origin
     _last_gateway_context = context
+
     if _already_running():
         if os.environ.get("ZCODE_GATEWAY_UPDATE_NONCE"):
             raise SystemExit(1)
-        # another instance holds the mutex. If it's THIS build the dashboard is
-        # already live — open it in the browser. If it's the old Tkinter build
-        # (no /dash route) that returns 404, so surface a clear message instead.
         try:
-            with _gateway_urlopen(url, timeout=3, context=context) as r:
-                if r.status == 200:
+            with _gateway_urlopen(url, timeout=3, context=context) as response:
+                if response.status == 200:
                     webbrowser.open(url)
                     return
         except Exception:
             pass
-        _notify("Zcode Gateway is already running.\n\n"
-                "The running copy is an older build without the web dashboard.\n"
-                "Close it first, then start this one.")
+        _notify("Veyra is already running.\n\nThe active desktop instance could not be contacted.")
         return
 
-    threading.Thread(target=_server_worker, daemon=True, name="gateway").start()
+    threading.Thread(target=_server_worker, daemon=True, name="veyra-gateway").start()
     browser_fallback = False
-    _desktop_log.info("Gateway process launched; expected dashboard origin=%s", origin)
+    _desktop_log.info("Veyra gateway launched; expected dashboard origin=%s", origin)
     if not _wait_for(url, context=context):
         if _server is not None:
             _server.should_exit = True
-        _desktop_log.error("Gateway startup aborted because dashboard readiness was not confirmed; "
+        _desktop_log.error("Veyra startup aborted because dashboard readiness was not confirmed; "
                            "worker_error=%r", _server_error)
-        _notify("Zcode Gateway could not start. Check the diagnostic log for details.")
+        _notify("Veyra could not start. Check the diagnostic log in your user data folder.")
         raise SystemExit(1) from _server_error
-    elif not _webview2_available():
-        # native window impossible on this machine: install prompt + browser
+    elif os.name == "nt" and not _webview2_available():
         browser_fallback = _offer_webview2_or_browser(url)
 
     if browser_fallback:
-        # The gateway runs in a DAEMON thread — returning from main() kills
-        # it and the browser would load a dead URL. Park the main thread
-        # until the process is killed or the user closes the terminal.
         webbrowser.open(url)
-        _notify("The dashboard is running in your browser.\n\n"
-                "Keep this process (this window / terminal) open — closing "
-                "it stops the gateway.")
+        _notify("Veyra is running in your browser.\n\nKeep this process open; closing it stops the gateway.")
         _server_failed.wait()
         raise SystemExit(1) from _server_error
 
     import webview
-    webview.create_window(
-        "Zcode Gateway", url,
-        width=1280, height=800, min_size=(980, 620),
-        background_color="#0f1115", text_select=True)
-    webview.start(gui="edgechromium")
+    window_ref = {}
+    exit_requested = threading.Event()
+    tray = None
 
-    # The window closed. edgechromium/pythonnet leave non-daemon threads that
-    # keep the interpreter — and with it the port and the single-instance
-    # mutex — alive forever, so the next launch hits the "already running"
-    # alert. Hard-exit: window close must mean the tool actually quit.
-    # Let the server finish the application lifespan before exiting.
+    def show_window() -> None:
+        window = window_ref.get("window")
+        if window is not None:
+            try:
+                window.show()
+            except Exception:
+                _desktop_log.exception("could not restore the Veyra window")
+
+    def exit_from_tray() -> None:
+        exit_requested.set()
+        if tray is not None:
+            try:
+                tray.stop()
+            except Exception:
+                pass
+        window = window_ref.get("window")
+        if window is not None:
+            try:
+                window.destroy()
+            except Exception:
+                if _server is not None:
+                    _server.should_exit = True
+
+    # The tray icon runs on its own OS event loop; if a platform has no tray
+    # host installed, the app still works as a normal windowed application.
+    try:
+        from zcode_gateway.desktop import create_tray_icon
+        tray = create_tray_icon(show_window, exit_from_tray)
+        tray.run_detached()
+    except Exception as exc:
+        tray = None
+        _desktop_log.warning("system tray unavailable: %s: %s", type(exc).__name__, exc)
+
+    background = bool(args.background and tray is not None)
+    window = webview.create_window(
+        "Veyra AI Gateway", url,
+        width=1360, height=880, min_size=(1024, 680),
+        background_color="#090F0C", text_select=True, hidden=background)
+    window_ref["window"] = window
+
+    def on_window_closing() -> bool:
+        if exit_requested.is_set():
+            return True
+        if tray is not None:
+            try:
+                window.hide()
+                _desktop_log.info("Veyra window hidden to system tray")
+                return False
+            except Exception:
+                _desktop_log.exception("could not hide Veyra to tray; closing instead")
+        return True
+
+    window.events.closing += on_window_closing
+    gui_backend = "edgechromium" if os.name == "nt" else None
+    webview.start(gui=gui_backend)
+
+    if tray is not None:
+        try:
+            tray.stop()
+        except Exception:
+            pass
     if _server is not None:
         _server.should_exit = True
         _server_failed.wait()
     else:
         _shutdown_generator()
-    os._exit(0)
+
+    # pythonnet/WebView2 can leave non-daemon native threads on Windows;
+    # release the process after the gateway lifespan has completed.
+    if os.name == "nt":
+        os._exit(0)
 
 
 def _shutdown_generator() -> None:

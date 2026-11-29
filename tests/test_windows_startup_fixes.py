@@ -96,7 +96,7 @@ def test_update_readiness_requires_exact_nonce(monkeypatch, received, ready):
 def test_gui_failed_readiness_exits_without_browser_fallback(monkeypatch, tmp_path):
     from zcode_gateway import config
 
-    monkeypatch.setattr(sys, "argv", ["gateway", "--config", str(tmp_path / "dummy.yaml")])
+    monkeypatch.setattr(sys, "argv", ["gateway", "--no-startup", "--config", str(tmp_path / "dummy.yaml")])
     monkeypatch.setattr(gui, "_fix_streams", lambda: None)
     monkeypatch.setattr(config, "load_config", lambda _: SimpleNamespace(
         server=SimpleNamespace(child_connection=lambda: ("http://127.0.0.1:9876", ""))))

@@ -5,6 +5,7 @@ from __future__ import annotations
 import ctypes
 import logging
 import os
+import re
 import secrets
 import subprocess
 import ssl
@@ -337,15 +338,14 @@ def _configure_webview2_environment(
     # Preserve caller-supplied flags. Only add/remove the exact GPU switch;
     # never replace unrelated enterprise or debugging arguments.
     current = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "").strip()
-    flags = current.split()
-    has_disable_gpu = any(flag.split("=", 1)[0] == "--disable-gpu" for flag in flags)
+    has_disable_gpu = re.search(r"(?<!\\S)--disable-gpu(?=\\s|$)", current) is not None
     if disable_gpu and not has_disable_gpu:
-        flags.append("--disable-gpu")
+        current = (current + " --disable-gpu").strip()
     elif not disable_gpu and has_disable_gpu:
-        flags = [flag for flag in flags if flag.split("=", 1)[0] != "--disable-gpu"]
+        current = re.sub(r"(?<!\\S)--disable-gpu(?=\\s|$)\\s*", "", current).strip()
 
-    if flags:
-        os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = " ".join(flags)
+    if current:
+        os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = current
     else:
         os.environ.pop("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", None)
 

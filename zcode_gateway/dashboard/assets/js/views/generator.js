@@ -332,7 +332,7 @@ export async function mount({ root, signal }) {
       ], o.country || "ALL")),
       field("pin", "Pinned proxy", el("input", {
         class: "input input--mono", type: "text", value: o.pin_proxy || "",
-        placeholder: "http://ip:port or socks5://…", on: { input: saveOptions },
+        placeholder: t("gen.proxy.placeholder"), on: { input: saveOptions },
       })),
       field("display", "Browser display", select([
         ["auto", platform() === "linux" ? "Automatic (desktop or Xvfb)" : "Desktop window"],

@@ -63,6 +63,7 @@ const titleKey = (name) => "topbar.title." + name;
 
 function buildNav() {
   const nav = $("#nav");
+  nav.setAttribute("aria-label", t("nav.aria"));
   const link = (item) => el("a", {
     class: "nav-item", href: "#/" + item.name, data: { route: item.name },
     on: { click: closeNav },
@@ -99,6 +100,7 @@ const closeNav = () => {
 /* ------------------------------------------------------------- status ---- */
 
 function paintStatus(up) {
+  $("#chip-gateway").title = t("chip.gateway.title");
   $("#dot-gateway").className = "dot " + (up ? "dot--ok dot--live" : "dot--err");
   $("#chip-gateway-text").textContent = up ? t("chip.online") : t("chip.offline");
 }
@@ -194,7 +196,11 @@ function wireLogin(onSuccess) {
 
 function wireChrome() {
   const themeBtn = $("#theme-toggle");
-  const paintTheme = () => fill(themeBtn, icon(theme.current() === "dark" ? ICONS.sun : ICONS.moon));
+  const paintTheme = () => {
+    fill(themeBtn, icon(theme.current() === "dark" ? ICONS.sun : ICONS.moon));
+    themeBtn.title = t("theme.toggle");
+    themeBtn.setAttribute("aria-label", t("theme.toggle"));
+  };
   themeBtn.addEventListener("click", () => { theme.toggle(); paintTheme(); });
   paintTheme();
 
@@ -216,9 +222,13 @@ function wireChrome() {
   paintLang();
 
   fill($("#btn-refresh"), icon(ICONS.refresh));
+  $("#btn-refresh").title = t("common.refresh");
+  $("#btn-refresh").setAttribute("aria-label", t("common.refresh"));
   $("#btn-refresh").addEventListener("click", () => router.refresh());
 
   fill($("#nav-toggle"), icon(ICONS.menu));
+  $("#nav-toggle").title = t("nav.toggle");
+  $("#nav-toggle").setAttribute("aria-label", t("nav.toggle"));
   $("#nav-toggle").addEventListener("click", () => {
     const open = $("#app").classList.toggle("is-nav-open");
     $("#nav-toggle").setAttribute("aria-expanded", String(open));
@@ -249,7 +259,11 @@ async function startApp() {
   paintVersion();
 
   fill($("#btn-notify"), [icon(ICONS.bell), $("#notify-dot")]);
+  $("#btn-notify").title = t("notifications.title");
+  $("#btn-notify").setAttribute("aria-label", t("notifications.title"));
   fill($("#btn-update"), [icon(ICONS.download), $("#btn-update").firstElementChild]);
+  $("#btn-update").title = t("updates.title");
+  $("#btn-update").setAttribute("aria-label", t("updates.title"));
   notifications.init($("#btn-notify"), $("#notify-dot"));
   updates.init($("#btn-update"));
 

@@ -31,6 +31,13 @@ def _exe_dir() -> Path:
     return Path(__file__).resolve().parent
 
 
+def _brand_icon_path() -> str:
+    """Resolve the bundled Veyra SVG for native Linux window managers."""
+    root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    icon = root / "assets" / "brand" / "veyra.svg"
+    return str(icon) if icon.is_file() else ""
+
+
 def _bootstrap_config() -> Path:
     """First-run config for a standalone, portable install.
 
@@ -491,7 +498,7 @@ def main() -> None:
 
     window.events.closing += on_window_closing
     gui_backend = "edgechromium" if os.name == "nt" else "gtk"
-    webview.start(gui=gui_backend)
+    webview.start(gui=gui_backend, icon=_brand_icon_path() if os.name != "nt" else None)
 
     if tray is not None:
         try:

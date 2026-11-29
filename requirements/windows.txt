@@ -22,4 +22,4 @@ cryptography>=42
 pywebview>=6.0,<7.0
 pythonnet>=3.0,<4.0
 pystray>=0.19,<1.0
-Pillow>=10,<12
+Pillow>=10,<14

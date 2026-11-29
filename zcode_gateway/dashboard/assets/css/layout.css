@@ -237,8 +237,8 @@ body { background: var(--bg); }
   padding: 34px;
   text-align: center;
   border: 1px solid var(--border);
-  border-radius: var(--r-2xl);
-  background: color-mix(in srgb, var(--bg-raised) 92%, transparent);
+  border-radius: var(--r-xl);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   box-shadow: var(--shadow-lg);
 }
 .startup-logo { width: 58px; height: 58px; object-fit: contain; }

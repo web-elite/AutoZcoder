@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import os
-import shlex
 import subprocess
 import sys
 import tempfile
@@ -82,7 +81,7 @@ def startup_enabled() -> bool:
         try:
             import winreg
             with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                                r"Software\\Microsoft\\Windows\\CurrentVersion\\Run") as key:
+                                r"Software\Microsoft\Windows\CurrentVersion\Run") as key:
                 winreg.QueryValueEx(key, _RUN_VALUE)
             return True
         except (OSError, ImportError):

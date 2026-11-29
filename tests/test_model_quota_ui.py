@@ -211,7 +211,7 @@ window.view = await mount({root:document.querySelector('#root'),signal:new Abort
 
         # Live token totals must refresh even while a non-search control has
         # focus. Adding/removing an account changes the aggregate immediately.
-        glm54.locator("summary").focus()
+        page.locator('input[type="search"]').focus()
         added = account(500, id="added-live", email="added-live@example.invalid")
         added["quotas"]["GLM-5.4"].update(starts_at=now - 100, resets_at=now + 3600)
         added["balance_checked_at"] = now - 5
@@ -264,3 +264,11 @@ def test_accounts_kpis_refresh_while_search_field_keeps_focus():
     assert "selectionStart" in source and "selectionEnd" in source
     assert "if (!force && filtering)" not in source
     assert "render(root, accs.accounts || [], pool || {}, load" in source
+
+
+def test_models_kpis_refresh_while_search_field_keeps_focus():
+    source = (VIEWS / "models.js").read_text(encoding="utf-8")
+    assert "const filtering = active?.type === \"search\" && root.contains(active)" in source
+    assert "selectionStart" in source and "selectionEnd" in source
+    assert "if (!force && filtering)" not in source
+    assert "render(root, data, result.accounts || [], load" in source

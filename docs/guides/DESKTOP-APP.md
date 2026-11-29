@@ -4,7 +4,7 @@ Veyra is the native desktop shell for the local AI Gateway. It runs the same das
 
 ## Windows
 
-The Windows build produces `.local/dist/Veyra.exe`. The build script is self-bootstrapping: on a clean Windows x64 machine it checks for the required tools, downloads missing components from their official sources, verifies published SHA-256 hashes where available, and installs them locally for this project.
+The Windows build produces `.local/dist/Veyra.exe`. The build script bootstraps the Python toolchain automatically and does not require the user to install Python or Bun manually.
 
 Run this from the repository root in **64-bit PowerShell**:
 
@@ -12,15 +12,18 @@ Run this from the repository root in **64-bit PowerShell**:
 .\scripts\build\windows.ps1 -Clean
 ```
 
-The script automatically handles:
+The script:
 
-- **Python 3.13** — reuses a compatible installation or downloads the official Python 3.13.17 Windows installer, verifies its SHA-256, and installs it under `.local/tools`. Python 3.13.17 is the last 3.13 release with a Windows installer; later 3.13 security-only releases are source-only.
-- **Python environment and packages** — creates `.venv`, installs/repairs pip, installs `requirements/windows.txt` and PyInstaller, and verifies the required imports. Python packages are installed only inside this project environment.
-- **Bun 1.3.14** — reuses an exact matching installation or downloads the official x64 baseline archive, verifies its SHA-256, and stores it under `.local/tools`.
-- **WebView2 Runtime** — checks the Windows per-user/per-machine registry entries and, when missing, downloads Microsoft's official Evergreen bootstrapper and installs the runtime for the current user.
-- **Captcha helper** — synchronizes dependencies from `tools/captcha-mint/bun.lock` and rebuilds `captcha-mint.exe` on every build.
+- Checks for an existing, working Python 3.12, 3.13 or 3.14 interpreter, including a Python installed through Windows App Execution Aliases. It runs a real version probe before accepting an alias; merely finding `python.exe` is not enough.
+- Reuses the project's compatible `.venv`, or creates it from the detected interpreter.
+- If no compatible Python runtime exists, downloads CPython's official build/CI NuGet package, verifies it against NuGet's published SHA-512 checksum, and extracts it under `.local/tools`. This avoids relying on the Python Install Manager or legacy `py.exe` launcher exit codes.
+- Installs/repairs pip, installs `requirements/windows.txt` and PyInstaller, and verifies the required imports. Python packages are installed only inside this project's `.venv`.
+- Downloads Bun 1.3.14 from the official release archive, verifies its SHA-256, and keeps it under `.local/tools`.
+- Checks for WebView2 Runtime and downloads Microsoft's official bootstrapper if it is missing.
+- Synchronizes captcha helper dependencies from `tools/captcha-mint/bun.lock` and rebuilds `captcha-mint.exe`.
 
-No global Python packages or machine-wide Bun install are required, and administrator rights are not normally needed. An internet connection is required the first time (and whenever a prerequisite needs updating). The tools and downloads are cached under the ignored `.local/` directory, so later builds reuse them. The `-Clean` switch clears only build outputs, not the cached toolchain.
+Python and Bun downloads are cached under the ignored `.local/` directory, so later builds reuse them. An internet connection is required when a missing tool or package must be downloaded. No global Python packages or machine-wide Bun install are required. WebView2 is installed per user when possible.
+
 
 On the first normal desktop launch, Veyra registers itself for the current Windows user at sign-in. The notification-area menu includes:
 

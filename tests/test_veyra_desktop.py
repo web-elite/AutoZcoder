@@ -110,3 +110,63 @@ def test_legacy_zcodegateway_user_data_is_preserved(tmp_path, monkeypatch):
 
     (current / "config.yaml").write_text("server: {}\\n", encoding="utf-8")
     assert _per_user_dir() == current
+
+
+
+def test_windows_webview_profile_and_safe_gpu_defaults(monkeypatch, tmp_path):
+    import gui_main
+
+    monkeypatch.delenv("WEBVIEW2_USER_DATA_FOLDER", raising=False)
+    monkeypatch.delenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", raising=False)
+    profile = tmp_path / "Veyra" / "WebView2"
+
+    gui_main._configure_webview2_environment(
+        disable_gpu=True, is_windows=True, user_data_dir=profile,
+    )
+
+    assert profile.is_dir()
+    assert __import__("os").environ["WEBVIEW2_USER_DATA_FOLDER"] == str(profile)
+    assert "--disable-gpu" in __import__("os").environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"]
+
+
+def test_webview_gpu_opt_in_preserves_other_browser_arguments(monkeypatch, tmp_path):
+    import gui_main
+
+    monkeypatch.setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+                       "--disable-gpu --disable-features=RendererCodeIntegrity")
+    gui_main._configure_webview2_environment(
+        disable_gpu=False, is_windows=True, user_data_dir=tmp_path / "profile",
+    )
+
+    args = __import__("os").environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"]
+    assert "--disable-gpu" not in args
+    assert "--disable-features=RendererCodeIntegrity" in args
+
+
+def test_webview_environment_is_unchanged_on_non_windows(monkeypatch, tmp_path):
+    import gui_main
+
+    monkeypatch.delenv("WEBVIEW2_USER_DATA_FOLDER", raising=False)
+    monkeypatch.delenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", raising=False)
+    gui_main._configure_webview2_environment(
+        disable_gpu=True, is_windows=False, user_data_dir=tmp_path / "profile",
+    )
+    assert "WEBVIEW2_USER_DATA_FOLDER" not in __import__("os").environ
+    assert "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS" not in __import__("os").environ
+
+
+def test_dashboard_has_static_visible_startup_and_error_fallback():
+    root = Path(__file__).resolve().parents[1]
+    html = (root / "zcode_gateway/dashboard/index.html").read_text(encoding="utf-8")
+    css = (root / "zcode_gateway/dashboard/assets/css/layout.css").read_text(encoding="utf-8")
+    boot = (root / "zcode_gateway/dashboard/assets/js/boot.js").read_text(encoding="utf-8")
+    api = (root / "zcode_gateway/dashboard/assets/js/core/api.js").read_text(encoding="utf-8")
+
+    assert 'id="startup-screen"' in html
+    assert 'id="startup-browser-link"' in html
+    assert "window.__veyraStartup" in html
+    assert ".startup-screen {" in css
+    assert 'window.__veyraStartup?.ready()' in boot
+    assert 'window.__veyraStartup?.fail(' in boot
+    assert "controller.abort()" in api
+    assert "}, 8000)" in api

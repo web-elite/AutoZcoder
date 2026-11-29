@@ -24,7 +24,15 @@ jobs:
           $parseErrors = $null
           $source = Get-Content .\scripts\build\windows.ps1 -Raw
           $ast = [System.Management.Automation.Language.Parser]::ParseInput($source, [ref]$tokens, [ref]$parseErrors)
-          if ($parseErrors.Count -gt 0) { throw ($parseErrors | Out-String) }
+          if ($parseErrors.Count -gt 0) {
+            foreach ($errorItem in $parseErrors) {
+              $lineNumber = $errorItem.Extent.StartLineNumber
+              $lineText = ($source -split "\r?\n")[$lineNumber - 1]
+              Write-Host "PowerShell parse error at line $lineNumber, column $($errorItem.Extent.StartColumnNumber): $($errorItem.Message)"
+              Write-Host "  $lineText"
+            }
+            throw "windows.ps1 has PowerShell parse errors."
+          }
           $captureFunction = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq "Invoke-CapturedProcess" }, $true)
           $runtimeFunction = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq "Get-PythonBuildRuntime" }, $true)
           if (-not $captureFunction -or -not $runtimeFunction) { throw "Python bootstrap helper functions were not found in windows.ps1" }

@@ -27,9 +27,12 @@ async def route_openai_chat(request: Request, state: Any, provider_id: str,
     if not provider["enabled"]:
         return error(403, "provider_disabled", "This GLM provider is disabled in the gateway")
     configured_model = provider.get("model_id") or ""
+    if not configured_model:
+        return error(400, "provider_model_unconfigured",
+                     "Set the exact GLM model ID in Free GLM Credits before routing")
     if not model_id:
         model_id = configured_model
-    if not model_id or (configured_model and model_id != configured_model):
+    if model_id != configured_model:
         return error(400, "provider_model_mismatch",
                      "Use the configured model ID shown in Free GLM Credits")
     keys = manager.credentials(provider_id)

@@ -41,3 +41,39 @@ def test_provider_rejects_bad_settings(tmp_path):
         pass
     else:
         raise AssertionError("non-boolean enabled value accepted")
+
+
+def test_external_routing_requires_enabled_provider_and_key(tmp_path):
+    from types import SimpleNamespace
+    import asyncio
+    from zcode_gateway.provider_inference import route_openai_chat
+
+    manager = CreditProviderManager(tmp_path / "credits.json")
+    state = SimpleNamespace(credits=manager)
+    disabled = asyncio.run(route_openai_chat(
+        None, state, "nvidia", "z-ai/glm-5.3-flash",
+        {"messages": [{"role": "user", "content": "hi"}]},
+    ))
+    assert disabled.status_code == 403
+
+    manager.update("nvidia", {"enabled": True})
+    missing_key = asyncio.run(route_openai_chat(
+        None, state, "nvidia", "z-ai/glm-5.3-flash",
+        {"messages": [{"role": "user", "content": "hi"}]},
+    ))
+    assert missing_key.status_code == 401
+
+
+def test_external_routing_requires_exact_configured_model(tmp_path):
+    from types import SimpleNamespace
+    import asyncio
+    from zcode_gateway.provider_inference import route_openai_chat
+
+    manager = CreditProviderManager(tmp_path / "credits.json")
+    manager.update("nvidia", {"enabled": True, "api_keys": ["test-key"]})
+    state = SimpleNamespace(credits=manager)
+    wrong_model = asyncio.run(route_openai_chat(
+        None, state, "nvidia", "z-ai/another-model",
+        {"messages": [{"role": "user", "content": "hi"}]},
+    ))
+    assert wrong_model.status_code == 400

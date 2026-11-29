@@ -1,0 +1,5 @@
+# Optional Linux desktop shell (keep requirements/server.txt for headless VPS installs).
+-r server.txt
+pywebview[gtk]>=6.0,<7.0
+pystray>=0.19,<1.0
+Pillow>=10,<12

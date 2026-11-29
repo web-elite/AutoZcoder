@@ -424,7 +424,7 @@ def main() -> None:
                 else "Veyra has been removed from system startup.")
         return
 
-    if os.name == "nt":
+    if os.name == "nt" and not args.headless:
         _configure_webview2_environment(disable_gpu=not args.enable_webview_gpu)
 
     configured = args.config or os.environ.get("ZCODE_GATEWAY_CONFIG")

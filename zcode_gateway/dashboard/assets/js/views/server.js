@@ -176,7 +176,7 @@ function render(root, s) {
 function skeleton(root) {
   const line = (w) => el("div", {
     class: "skeleton",
-    text: "loading",
+    text: t("state.loading"),
     style: { height: "13px", width: w, margin: "11px 0" },
   });
   const block = () => el("div", { class: "card" },

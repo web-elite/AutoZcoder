@@ -416,7 +416,7 @@ export function createVpnCard(provider, signal) {
             ]),
              (info.regions || []).length
                ? el("div", { class: "stack--tight" }, [
-                   el("b", { text: `Location status (${info.regions.length})` }),
+                   el("b", { text: t("v3.vpn.location_status", { n: info.regions.length }) }),
                    el("div", { class: "vpn-scroll vpn-location-status", id: "vpn-location-status",
                                role: "region", "aria-label": t("v3.vpn.location_status", { n: info.regions.length }), tabIndex: 0 },
                       info.regions.map((row) => regionRow("surfshark", row, info))),

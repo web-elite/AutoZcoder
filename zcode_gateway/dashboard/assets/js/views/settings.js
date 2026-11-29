@@ -262,10 +262,10 @@ export async function mount({ root, signal }) {
       desc: t("settings.keys.desc"),
       body: el("div", { class: "setting" }, [
         el("div", { class: "setting__meta" }, [
-          el("label", { class: "setting__label", text: "Regenerate keys" }),
+          el("label", { class: "setting__label", text: t("settings.keys.label") }),
           el("p", { class: "field__help", text:
-             platform() === "windows" ? "Use the desktop launcher to regenerate the admin and first client key."
-               : "Update the keys in config.yaml and restart the gateway." }),
+             platform() === "windows" ? t("settings.keys.help.windows")
+               : t("settings.keys.help.linux") }),
         ]),
       ]),
     });

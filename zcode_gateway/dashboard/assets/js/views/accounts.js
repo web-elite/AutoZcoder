@@ -323,11 +323,11 @@ function render(root, accounts, pool, reload, signal, actions, campaign = {}, mo
     button({ label: t("acc.btn.import"), icon: "key", onClick: () => importJwt(reload) }),
     button({ label: t("acc.btn.copy_all"), icon: "copy", onClick: copyAllAccountsForSharing }),
     // No desktop Zcode app on a server: the import would always 404.
-    gate(button({ label: "Import from app", icon: "copy", onClick: () => importFromApp(reload) }), "import_from_app"),
-    button({ label: "Reload pool", icon: "refresh", onClick: () => actions.run(async () => {
+    gate(button({ label: t("acc.btn.import_app"), icon: "copy", onClick: () => importFromApp(reload) }), "import_from_app"),
+    button({ label: t("acc.btn.reload"), icon: "refresh", onClick: () => actions.run(async () => {
       await reloadPool(reload);
     }) }),
-    button({ label: "Refresh quotas", icon: "chart", onClick: () => actions.run(async () => {
+    button({ label: t("acc.btn.quotas"), icon: "chart", onClick: () => actions.run(async () => {
       let failed = 0;
       try {
         // Sequential checks avoid turning a transient upstream block into a
@@ -341,12 +341,11 @@ function render(root, accounts, pool, reload, signal, actions, campaign = {}, mo
         }
         if (signal.aborted) return;
         await reload(true);
-        toast(!accounts.length ? "No accounts to refresh" : failed ? failed + " quota check(s) failed; last known values kept" : "All quotas refreshed",
+        toast(!accounts.length ? t("models.noaccts.refresh") : failed ? t("acc.quotas.failed", { n: failed }) : t("acc.quotas.all_ok"),
                failed ? "warn" : "ok");
-      } catch (error) { if (!signal.aborted) toast("Could not reload quota results: " + error.message, "err"); }
+      } catch (error) { if (!signal.aborted) toast(t("acc.quotas.reload_failed", { msg: error.message }), "err"); }
     }) }),
-    button({ label: "Purge drained", variant: "danger", title:
-      "Remove accounts with 0 tokens left on every model", onClick: () => purgeDrained(reload) }),
+    button({ label: t("acc.btn.purge"), variant: "danger", title: t("acc.btn.purge_help"), onClick: () => purgeDrained(reload) }),
   ], searchBox({
     placeholder: t("acc.search.ph"),
     value: query,
@@ -401,9 +400,9 @@ function render(root, accounts, pool, reload, signal, actions, campaign = {}, mo
   });
 
   const tableCard = card({
-    title: "Pool",
+    title: t("acc.pool.title"),
     desc: rows.length
-      ? "Quota resets and plan expiry use your local timezone."
+      ? t("acc.pool.desc")
         + (campaignNote ? " " + campaignNote : "")
       : null,
     body: [body, el("div", {

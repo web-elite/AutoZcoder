@@ -37,7 +37,7 @@ export function createRelaysCard() {
         })),
         button({ label: t("relay.add_url"), variant: "quiet", onClick: () => openDeploy("custom") }),
         el("span", { class: "spacer" }),
-        button({ icon: "refresh", title: "Refresh", variant: "quiet", onClick: () => refresh() }),
+        button({ icon: "refresh", title: t("common.refresh"), variant: "quiet", onClick: () => refresh() }),
       ]),
       listBox,
     ]),
@@ -108,18 +108,18 @@ export function createRelaysCard() {
     const exits = data.vpn_exits || [];
     if (!exits.length) {
       fill(vpnBox, el("p", { class: "field__help", text:
-        "No connected VPN exits. Connect one under IP Routes to offer it as a relay; no deploy needed." }));
+        t("relay.vpn.empty") }));
       return;
     }
     fill(vpnBox, [
-      el("span", { class: "field__label", text: "VPN exits" }),
+      el("span", { class: "field__label", text: t("relay.vpn.exits") }),
       ...exits.map((exit) => {
         const input = el("input", { type: "checkbox", checked: (data.vpn_ids || []).includes(exit.key),
           on: { change: () => toggleVpn(exit.key, input.checked) } });
         return el("label", { class: "chip", title: exit.url }, [input, el("span", { text: exit.label })]);
       }),
       el("span", { class: "field__help", text:
-        "Connected exits act as relays through their local tunnel. They follow the same rotation and 60s skip." }),
+        t("relay.vpn.help") }),
     ]);
   }
 
@@ -160,11 +160,11 @@ export function createRelaysCard() {
   function openDeploy(provider) {
     const isCustom = provider === "custom";
     const fields = {
-      name: el("input", { class: "input", type: "text", placeholder: "My relay" }),
+      name: el("input", { class: "input", type: "text", placeholder: t("relay.name.placeholder") }),
       url: el("input", { class: "input input--mono", type: "text", placeholder: "https://relay.example.workers.dev" }),
-      token: el("input", { class: "input", type: "password", autocomplete: "off", placeholder: "API token" }),
-      account: el("input", { class: "input input--mono", type: "text", placeholder: "Account ID (optional)" }),
-      secret: el("input", { class: "input", type: "password", autocomplete: "off", placeholder: "Relay secret (optional)" }),
+      token: el("input", { class: "input", type: "password", autocomplete: "off", placeholder: t("relay.token.placeholder") }),
+      account: el("input", { class: "input input--mono", type: "text", placeholder: t("relay.account.placeholder") }),
+      secret: el("input", { class: "input", type: "password", autocomplete: "off", placeholder: t("relay.secret.placeholder") }),
     };
     const logBox = el("pre", { class: "code", hidden: true });
     const errorBox = el("p", { class: "field__error", hidden: true });

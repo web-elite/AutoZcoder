@@ -200,19 +200,19 @@ export async function mount({ root, signal }) {
     });
 
     const maintenance = card({
-      title: "Pool maintenance",
-      desc: "A failed check adds one to a proxy's score, a pass removes one. Usable means the latest check passed and the score is at most 3.",
+      title: t("proxy.maintenance.title"),
+      desc: t("proxy.maintenance.desc"),
       body: el("div", { class: "stack" }, [
         el("div", { class: "row" }, [
-          button({ label: "Prune unhealthy", title: "Drop proxies unhealthy for two weeks", onClick: () => maintain("prune") }),
-          button({ label: "Clear bad list", title: "Forget the MITM / TLS blacklist", onClick: () => maintain("clear-bad") }),
-          button({ label: "Clear used list", title: "Allow used proxies to be picked again", onClick: () => maintain("clear-used") }),
-          button({ label: "Clear dead cache", title: "Re-check hosts that recently failed", onClick: () => maintain("clear-dead") }),
+          button({ label: t("proxy.maintenance.prune"), title: t("proxy.maintenance.prune.help"), onClick: () => maintain("prune") }),
+          button({ label: t("proxy.maintenance.clear_bad"), title: t("proxy.maintenance.clear_bad.help"), onClick: () => maintain("clear-bad") }),
+          button({ label: t("proxy.maintenance.clear_used"), title: t("proxy.maintenance.clear_used.help"), onClick: () => maintain("clear-used") }),
+          button({ label: t("proxy.maintenance.clear_dead"), title: t("proxy.maintenance.clear_dead.help"), onClick: () => maintain("clear-dead") }),
           maintMsg,
         ]),
         el("div", { class: "row" }, [
           countryLine,
-          button({ label: "Look up countries", onClick: lookupCountries }),
+          button({ label: t("proxy.maintenance.lookup_countries"), onClick: lookupCountries }),
           el("span", { class: "faint text-xs", text: t("proxy.lookup.free") }),
         ]),
       ]),

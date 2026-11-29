@@ -24,6 +24,20 @@ The script:
 
 Python and Bun downloads are cached under the ignored `.local/` directory, so later builds reuse them. An internet connection is required when a missing tool or package must be downloaded. No global Python packages or machine-wide Bun install are required. WebView2 is installed per user when possible.
 
+On Windows, Veyra stores the WebView2 browser profile under `%LOCALAPPDATA%/Veyra/WebView2`. It defaults to software rendering (`--disable-gpu`) because some Windows/GPU-driver combinations can show a blank WebView2 surface. This dashboard is a 2D admin UI, so software rendering is a compatibility-first default. To opt back into hardware acceleration:
+
+```powershell
+Veyra.exe --enable-webview-gpu
+```
+
+For WebView2/JavaScript diagnostics (remote debugging on port 9222):
+
+```powershell
+Veyra.exe --debug-webview
+```
+
+The desktop log is written to `%LOCALAPPDATA%/Veyra/veyra.log`. If the native window cannot initialize its dashboard, Veyra keeps a visible startup/error screen with a link to open the local dashboard in the default browser instead of leaving a blank dark window.
+
 
 On the first normal desktop launch, Veyra registers itself for the current Windows user at sign-in. The notification-area menu includes:
 

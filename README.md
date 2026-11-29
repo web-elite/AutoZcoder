@@ -89,7 +89,7 @@ On an x86_64 Linux VPS with systemd and glibc 2.35+ (Ubuntu 22.04+ or a
 compatible distribution), run this single command over SSH:
 
 ```bash
-curl -fsSL https://github.com/B3hnamR/AutoZcoder/releases/latest/download/install-linux.sh | sudo bash -s -- install
+curl -fsSL https://github.com/web-elite/AutoZcoder/releases/latest/download/install-linux.sh | sudo bash -s -- install
 ```
 
 This always downloads the installer from the **latest published release**, not
@@ -130,15 +130,25 @@ ARM systems, firewall/TLS choices, updates and uninstall precautions, see the
 
 ### Run from source
 
-From a checkout of this repository, on Windows:
+From a checkout of this repository, run the native desktop shell with:
 
+**Windows**
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements/windows.txt
-.\.venv\Scripts\python.exe -m zcode_gateway.main
+.\.venv\Scripts\python.exe -m pip install -r requirements/windows.txt pywebview
+python gui_main.py
 ```
 
-On Linux, from the repository root:
+**Linux desktop**
+```bash
+python3 -m venv .venv-desktop
+.venv-desktop/bin/python -m pip install -r requirements/desktop-linux.txt
+.venv-desktop/bin/python gui_main.py
+```
+
+The desktop shell enables login startup on first run by default. Its tray menu lets you turn that off; closing the window hides the app in the tray.
+
+For a **headless API server** (no GUI or tray), use:
 
 ```bash
 python3 -m venv .venv

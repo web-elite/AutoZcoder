@@ -81,7 +81,6 @@ VPN_ARGS+=(
     --hidden-import PyQt6.QtWebEngineCore \
     --hidden-import PyQt6.QtWebEngineWidgets \
     --hidden-import PyQt6.QtWebChannel \
-    --hidden-import gi \
     --hidden-import requests --hidden-import urllib3 \
     --hidden-import urllib3.contrib.socks --hidden-import socks \
     --hidden-import socksio --hidden-import socksio._async_socks5 --hidden-import certifi \

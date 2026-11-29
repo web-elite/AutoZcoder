@@ -57,7 +57,7 @@ async def test_credit_provider(request: Request, provider_id: str,
                             "checked_keys": index + 1,
                             "message": "Provider API key accepted; model-list endpoint reachable."}
                 errors.append(f"key {index + 1}: HTTP {response.status_code}")
-                if response.status_code in (401, 403):
+                if response.status_code not in (401, 403):
                     break
             except httpx.HTTPError as exc:
                 errors.append(f"key {index + 1}: {type(exc).__name__}")

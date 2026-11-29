@@ -20,7 +20,7 @@ VSVersionInfo(
         StringStruct('FileVersion', '3.0.0.0'),
         StringStruct('InternalName', 'Veyra'),
         StringStruct('LegalCopyright', 'Personal tool. Zcode is a trademark of its owner.'),
-        StringStruct('OriginalFilename', 'ZcodeGateway.exe'),
+        StringStruct('OriginalFilename', 'Veyra.exe'),
         StringStruct('ProductName', 'Veyra AI Gateway'),
         StringStruct('ProductVersion', '3.0.0.0'),
       ]),

@@ -42,7 +42,6 @@ async def route_openai_chat(request: Request, state: Any, provider_id: str,
     payload = dict(body)
     payload["model"] = model_id
     url = provider["base_url"].rstrip("/") + "/chat/completions"
-    last_status = 502
     last_body = "provider request failed"
     for index, token in enumerate(keys):
         client = httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False)
@@ -58,7 +57,7 @@ async def route_openai_chat(request: Request, state: Any, provider_id: str,
                 )
                 response = await client.send(upstream_request, stream=True)
                 if response.status_code >= 400:
-                    last_status, last_body = response.status_code, (await response.aread()).decode("utf-8", "replace")[:800]
+                    last_body = (await response.aread()).decode("utf-8", "replace")[:800]
                     await response.aclose()
                     await client.aclose()
                     if response.status_code in (401, 500, 502, 503, 504) and index + 1 < len(keys):
@@ -81,7 +80,7 @@ async def route_openai_chat(request: Request, state: Any, provider_id: str,
                 "Content-Type": "application/json",
                 "Accept": "application/json",
             }, json=payload)
-            last_status, last_body = response.status_code, response.text[:800]
+            last_body = response.text[:800]
             if response.status_code == 200:
                 try:
                     data = response.json()

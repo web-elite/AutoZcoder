@@ -52,7 +52,7 @@ PROVIDERS: dict[str, dict[str, Any]] = {
         "notes": "The provider may change trial eligibility, quotas or geography.",
     },
     "baseten": {
-        "name": "Baseten", "base_url": "https://inference.baseten.co/v1",
+        "name": "Baseten", "auth_scheme": "Api-Key", "base_url": "https://inference.baseten.co/v1",
         "signup_url": "https://www.baseten.co/", "docs_url": "https://docs.baseten.co/",
         "model_id": "zai-org/GLM-5.3",
         "offer": "One-time trial credit reported; verify current account eligibility.",

@@ -237,12 +237,21 @@ export async function mount({ root, signal }) {
       ]);
       if (signal.aborted) return;
       const active = document.activeElement;
-      // Preserve the search field while typing, but never freeze live quota
-      // updates just because a button, disclosure, or table region has focus.
+      // Keep the search text/caret, but always refresh model capacity and token totals.
       const filtering = active?.type === "search" && root.contains(active);
-      if (!force && filtering) return;
+      const selection = filtering
+        ? { start: active.selectionStart, end: active.selectionEnd }
+        : null;
       render(root, data, result.accounts || [], load, actions, actionStatus);
-      if (filtering) root.querySelector('input[type="search"]')?.focus({ preventScroll: true });
+      if (filtering) {
+        const search = root.querySelector('input[type="search"]');
+        if (search) {
+          search.focus({ preventScroll: true });
+          if (selection?.start != null && selection?.end != null) {
+            try { search.setSelectionRange(selection.start, selection.end); } catch (_) { /* search input */ }
+          }
+        }
+      }
     })();
     try { await inFlight; } finally { inFlight = null; }
   };

@@ -17,8 +17,10 @@ from starlette.background import BackgroundTask
 
 from .deps import client_key, get_state
 from .service import NoAccountsAvailable, UpstreamFailure, aggregate_openai_stream
-from .translate_anthropic import (extract_stream_error, request_to_openai,
-                                 response_to_anthropic, stream_had_content)
+from .translate_anthropic import (AnthropicStreamTranslator, extract_stream_error,
+                                 request_to_openai, response_to_anthropic,
+                                 stream_had_content)
+from .provider_inference import route_openai_chat
 from .upstream import anthropic_error
 
 router = APIRouter(tags=["anthropic"])
@@ -53,6 +55,50 @@ async def messages(
                     for m in messages)):
         return _error(400, "'messages' must be a non-empty list of message "
                            "objects, each with a string 'role'")
+
+    requested_model = body.get("model")
+    if isinstance(requested_model, str) and "::" in requested_model:
+        provider_id, provider_model = requested_model.split("::", 1)
+        if provider_id and provider_model:
+            payload = request_to_openai(body, requested_model)
+            upstream = await route_openai_chat(request, state, provider_id,
+                                               provider_model, payload)
+            if isinstance(upstream, StreamingResponse):
+                translator = AnthropicStreamTranslator(requested_model)
+                async def translated_stream():
+                    pending = ""
+                    async for part in upstream.body_iterator:
+                        pending += part.decode("utf-8", "replace") if isinstance(part, bytes) else str(part)
+                        while "\\n" in pending:
+                            line, pending = pending.split("\\n", 1)
+                            line = line.strip()
+                            if not line.startswith("data:"):
+                                continue
+                            data = line[5:].strip()
+                            if not data:
+                                continue
+                            if data == "[DONE]":
+                                for event in translator.finish():
+                                    yield event
+                                return
+                            try:
+                                chunk = json.loads(data)
+                            except ValueError:
+                                continue
+                            for event in translator.feed(chunk):
+                                yield event
+                    for event in translator.finish():
+                        yield event
+                return StreamingResponse(translated_stream(), media_type="text/event-stream",
+                                         headers=SSE_HEADERS)
+            if upstream.status_code != 200:
+                return _error(upstream.status_code, "GLM provider request failed",
+                              "provider_error")
+            try:
+                completion = json.loads(upstream.body.decode("utf-8"))
+            except Exception:
+                return _error(502, "GLM provider returned invalid JSON", "provider_invalid_response")
+            return JSONResponse(response_to_anthropic(completion, requested_model))
 
     upstream_model = state.registry.resolve(body.get("model"), "anthropic")
     variant = state.registry.variant_for(upstream_model)

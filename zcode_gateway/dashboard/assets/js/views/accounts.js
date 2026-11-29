@@ -442,14 +442,23 @@ export async function mount({ root, signal }) {
       api.get("/admin/accounts/campaign_window", { signal }).catch(() => ({ gate: false })),
     ]);
     if (signal.aborted || version !== requestVersion || (actions.busy && !force)) return;
-    // Do not rebuild while the user is typing in the filter box.
+    // Always update quotas/KPIs from the fresh account snapshot. Re-rendering
+    // must not freeze the live token total just because the user is typing.
     const active = document.activeElement;
-    const filtering = active && active.type === "search" && root.contains(active);
-    if (!force && filtering) {
-      return;
-    }
+    const filtering = active?.type === "search" && root.contains(active);
+    const selection = filtering
+      ? { start: active.selectionStart, end: active.selectionEnd }
+      : null;
     render(root, accs.accounts || [], pool || {}, load, signal, actions, campaign || {}, accs.models);
-    if (filtering) root.querySelector('input[type="search"]')?.focus({ preventScroll: true });
+    if (filtering) {
+      const search = root.querySelector('input[type="search"]');
+      if (search) {
+        search.focus({ preventScroll: true });
+        if (selection?.start != null && selection?.end != null) {
+          try { search.setSelectionRange(selection.start, selection.end); } catch (_) { /* search input */ }
+        }
+      }
+    }
   };
 
   await load();

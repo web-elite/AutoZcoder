@@ -465,6 +465,8 @@ def main() -> None:
         try:
             from PyQt6.QtWidgets import QApplication, QSystemTrayIcon
             qt_app = QApplication.instance() or QApplication([sys.argv[0]])
+            if qt_app is None:
+                raise RuntimeError("Qt application could not be initialized")
             if QSystemTrayIcon.isSystemTrayAvailable():
                 from zcode_gateway.desktop import create_qt_tray_icon
                 tray = create_qt_tray_icon(show_window, exit_from_tray)

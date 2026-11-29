@@ -16,12 +16,12 @@ VSVersionInfo(
     StringFileInfo([
       StringTable('040904B0', [
         StringStruct('CompanyName', '@B3hnamR'),
-        StringStruct('FileDescription', 'Zcode Gateway, Coded by @B3hnamR'),
+        StringStruct('FileDescription', 'Veyra AI Gateway'),
         StringStruct('FileVersion', '3.0.0.0'),
-        StringStruct('InternalName', 'ZcodeGateway'),
+        StringStruct('InternalName', 'Veyra'),
         StringStruct('LegalCopyright', 'Personal tool. Zcode is a trademark of its owner.'),
         StringStruct('OriginalFilename', 'ZcodeGateway.exe'),
-        StringStruct('ProductName', 'Zcode Gateway'),
+        StringStruct('ProductName', 'Veyra AI Gateway'),
         StringStruct('ProductVersion', '3.0.0.0'),
       ]),
     ]),

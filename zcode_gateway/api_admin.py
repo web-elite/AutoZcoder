@@ -127,9 +127,25 @@ async def add_account(
         source="admin",
     )
     await state.pool.upsert(account)
-    # Explicit re-add revives accounts; background upserts preserve live state.
+    # An explicit add is an immediate request to start using this account. Its
+    # quota must be checked now, not only on the next 60-second balance sweep;
+    # otherwise the dashboard's token total appears frozen until that sweep.
     await state.pool.enable(account.id)
-    return {"added": account.to_public()}
+
+    async def refresh_added_quota() -> None:
+        try:
+            await state.tokens.check_account(account)
+        except Exception:
+            log.warning("initial quota check failed for newly added account %s",
+                        account.id, exc_info=True)
+
+    task = asyncio.create_task(refresh_added_quota(), name="new-account-quota")
+    tasks = getattr(state, "_quota_refresh_tasks", None)
+    if tasks is None:
+        tasks = state._quota_refresh_tasks = set()
+    tasks.add(task)
+    task.add_done_callback(tasks.discard)
+    return {"added": account.to_public(), "quota_refresh_scheduled": True}
 
 
 @router.delete("/accounts/{account_id}")

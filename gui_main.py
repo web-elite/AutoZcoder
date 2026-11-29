@@ -1,9 +1,4 @@
-"""Single-file desktop entry: start the gateway, open the dashboard in WebView2.
-
-Replaces the Tkinter GUI. The gateway runs on a background thread; the window
-is the served dashboard (/dash) in a native WebView2 shell via pywebview.
-A single-instance mutex prevents a second exe from fighting over the port.
-"""
+"""Veyra desktop entry: local AI gateway with a native web dashboard and tray."""
 
 from __future__ import annotations
 
@@ -11,6 +6,7 @@ import ctypes
 import logging
 import os
 import secrets
+import subprocess
 import ssl
 import sys
 import threading
@@ -21,10 +17,11 @@ from pathlib import Path
 
 # Same name the Tkinter build used, so the old and new exe are mutually
 # exclusive (they share the port). Session-local: no Local\ prefix needed.
-MUTEX_NAME = "ZcodeGatewayByB3hnamR-SingleInstance"
+MUTEX_NAME = "Veyra-AIGateway-SingleInstance"
 DASH_PATH = "/dash"
 
 _mutex_handle = None
+_mutex_fd = None
 
 
 def _exe_dir() -> Path:
@@ -45,20 +42,43 @@ def _bootstrap_config() -> Path:
 
 
 def _already_running() -> bool:
-    """Session-local named mutex: True when another copy already holds it."""
-    global _mutex_handle
-    ERROR_ALREADY_EXISTS = 183
-    _mutex_handle = ctypes.windll.kernel32.CreateMutexW(None, True, MUTEX_NAME)
-    return ctypes.windll.kernel32.GetLastError() == ERROR_ALREADY_EXISTS
+    """One desktop instance per user/session on Windows and Linux."""
+    global _mutex_handle, _mutex_fd
+    if os.name == "nt":
+        ERROR_ALREADY_EXISTS = 183
+        _mutex_handle = ctypes.windll.kernel32.CreateMutexW(None, True, MUTEX_NAME)
+        return ctypes.windll.kernel32.GetLastError() == ERROR_ALREADY_EXISTS
+    import fcntl
+    runtime = Path(os.environ.get("XDG_RUNTIME_DIR") or Path.home() / ".cache")
+    runtime.mkdir(parents=True, exist_ok=True)
+    lock = runtime / "veyra-desktop.lock"
+    _mutex_fd = os.open(lock, os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        fcntl.flock(_mutex_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return False
+    except BlockingIOError:
+        os.close(_mutex_fd)
+        _mutex_fd = None
+        return True
 
 
 def _notify(message: str) -> None:
-    """Minimal message box without pulling in a GUI toolkit."""
-    try:
-        ctypes.windll.user32.MessageBoxW(0, message, "Zcode Gateway", 0x40)
-    except Exception:
-        sys.stderr.write(message + "\n")
-
+    """Show a native notification without taking a GUI dependency."""
+    if os.name == "nt":
+        try:
+            ctypes.windll.user32.MessageBoxW(0, message, "Veyra", 0x40)
+            return
+        except Exception:
+            pass
+    else:
+        try:
+            subprocess.run(["notify-send", "Veyra", message], check=False,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                           timeout=3)
+            return
+        except (OSError, subprocess.SubprocessError):
+            pass
+    sys.stderr.write(message + "\n")
 
 # origin of the running gateway (host:port from config); remembered so the
 # window-close cleanup stops workers on CUSTOM-port installs too
@@ -71,11 +91,15 @@ _desktop_log = logging.getLogger("zcode_gateway.desktop")
 
 
 def _fix_streams() -> None:
-    """Give frozen/windowed builds durable stdout/stderr before any startup work."""
-    log_dir = os.path.join(os.environ.get("LOCALAPPDATA", "."), "ZcodeGateway")
+    """Give frozen/windowed builds a per-user Veyra diagnostic log."""
+    if os.name == "nt":
+        root = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
+    else:
+        root = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
+    log_dir = root / "Veyra"
     try:
-        os.makedirs(log_dir, exist_ok=True)
-        path = os.path.join(log_dir, "zcode-gateway.log")
+        log_dir.mkdir(parents=True, exist_ok=True)
+        path = str(log_dir / "veyra.log")
         for name in ("stdout", "stderr"):
             try:
                 setattr(sys, name, open(path, "a", encoding="utf-8", buffering=1))

@@ -53,6 +53,6 @@ The provider links in the dashboard open the official offer or account page. Aut
 ## Operational notes
 
 - Provider enable/disable is independent; disabling a provider immediately prevents its namespaced models from being used.
-- Multiple API keys can be saved for one provider. The gateway tries the next key after authentication, rate-limit, or transient server failures. This is failover, not a way to bypass per-user quotas.
+- Multiple API keys can be saved for one provider. The gateway may try another saved key after an authentication failure or transient server error. It never rotates keys to work around HTTP 429 rate limits or exhausted-credit responses.
 - A provider marked **Verify offer** is included as a configurable API adapter, not a promise of free credit.
 - Free credits are usually non-transferable, time-limited, or restricted to personal/non-commercial use. Check the provider's terms before exposing the gateway to other users.

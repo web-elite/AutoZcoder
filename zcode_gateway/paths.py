@@ -26,7 +26,7 @@ def base_dir() -> Path:
 
     Portable by default: the exe's folder. If that folder is not writable
     (Program Files, some corporate lockdowns), fall back to
-    %LOCALAPPDATA%/ZcodeGateway so a read-only install still works.
+    %LOCALAPPDATA%/Veyra so a read-only install still works.
     A source checkout uses ignored .local/runtime instead of the source root.
     """
     base = app_dir()
@@ -86,13 +86,25 @@ def default_config_yaml() -> str:
 
 
 def _per_user_dir() -> Path:
-    """Per-user data dir when the binary's folder is not writable
-    (Program Files, corporate lockdowns) — Windows and POSIX."""
+    """Veyra per-user data path, preserving an existing AutoZcoder profile."""
     if os.name == "nt":
-        local = os.environ.get("LOCALAPPDATA", str(Path.home()))
-        return Path(local) / "ZcodeGateway"
-    xdg = os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share"))
-    return Path(xdg) / "ZcodeGateway"
+        parent = Path(os.environ.get("LOCALAPPDATA", str(Path.home())))
+    else:
+        parent = Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share")))
+    current = parent / "Veyra"
+    legacy = parent / "ZcodeGateway"
+
+    def has_profile(path: Path) -> bool:
+        if not path.is_dir():
+            return False
+        return (path / "config.yaml").is_file() or (path / "gateway.db").is_file() \
+            or (path / "pool.json").is_file() or (
+                (path / "accounts").is_dir() and any((path / "accounts").glob("*.txt")))
+
+    # Keep the existing profile until a new Veyra profile is actually initialized.
+    if has_profile(legacy) and not has_profile(current):
+        return legacy
+    return current
 
 
 def _write_initial_config(path: Path, template: str) -> None:

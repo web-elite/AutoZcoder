@@ -199,7 +199,7 @@ if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed with exit code $LASTEXITCOD
 Remove-Item -LiteralPath $genStage -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath $mailStage -Recurse -Force -ErrorAction SilentlyContinue
 
-$exe = Join-Path $Here ".local\dist\ZcodeGateway.exe"
+$exe = Join-Path $Here ".local\dist\Veyra.exe"
 if (-not (Test-Path $exe)) { throw "expected output missing: $exe" }
 
 $size = [math]::Round((Get-Item $exe).Length / 1MB, 1)

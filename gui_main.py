@@ -426,6 +426,7 @@ def main() -> None:
         if window is not None:
             try:
                 window.show()
+                window.restore()
             except Exception:
                 _desktop_log.exception("could not restore the Veyra window")
 
@@ -447,7 +448,6 @@ def main() -> None:
                 if _server is not None:
                     _server.should_exit = True
 
-    tray = None
     if os.name == "nt":
         # pystray uses the native Windows notification-area API.
         try:
@@ -458,31 +458,29 @@ def main() -> None:
             tray = None
             _desktop_log.warning("Windows system tray unavailable: %s: %s",
                                  type(exc).__name__, exc)
+    else:
+        # Create Qt's application object before pywebview starts its Qt loop.
+        # QSystemTrayIcon shares that same event loop and supports StatusNotifier
+        # desktops as well as X11 tray hosts.
+        try:
+            from PyQt6.QtWidgets import QApplication, QSystemTrayIcon
+            qt_app = QApplication.instance() or QApplication([sys.argv[0]])
+            if QSystemTrayIcon.isSystemTrayAvailable():
+                from zcode_gateway.desktop import create_qt_tray_icon
+                tray = create_qt_tray_icon(show_window, exit_from_tray)
+            else:
+                _desktop_log.info("No compatible Linux system tray detected; keeping the window visible")
+        except Exception as exc:
+            tray = None
+            _desktop_log.warning("Linux Qt system tray unavailable: %s: %s",
+                                 type(exc).__name__, exc)
 
-    # Keep the Qt window visible initially. On Linux, before_show runs in the
-    # Qt GUI loop and installs QSystemTrayIcon before optionally hiding it.
     window = webview.create_window(
         "Veyra AI Gateway", url,
         width=1360, height=880, min_size=(1024, 680),
         background_color="#090F0C", text_select=True,
-        hidden=bool(args.background and os.name == "nt" and tray is not None))
+        hidden=bool(args.background and tray is not None))
     window_ref["window"] = window
-
-    if os.name != "nt":
-        def attach_qt_tray(_window=None) -> None:
-            nonlocal tray
-            try:
-                from zcode_gateway.desktop import create_qt_tray_icon
-                tray = create_qt_tray_icon(window, exit_from_tray)
-                if args.background:
-                    window.hide()
-            except Exception as exc:
-                tray = None
-                _desktop_log.warning("Linux Qt system tray unavailable: %s: %s",
-                                     type(exc).__name__, exc)
-                _notify("Veyra could not create a system-tray icon. The dashboard will stay open.")
-
-        window.events.before_show += attach_qt_tray
 
     def on_window_closing() -> bool:
         if exit_requested.is_set():

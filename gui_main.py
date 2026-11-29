@@ -112,6 +112,15 @@ def _fix_streams() -> None:
                 setattr(sys, name, open(path, "a", encoding="utf-8", buffering=1))
             except OSError:
                 pass
+        if not any(isinstance(handler, logging.FileHandler)
+                   and getattr(handler, "baseFilename", "") == str(Path(path).resolve())
+                   for handler in _desktop_log.handlers):
+            handler = logging.FileHandler(path, encoding="utf-8")
+            handler.setFormatter(logging.Formatter(
+                "%(asctime)s %(levelname)s %(name)s: %(message)s"))
+            _desktop_log.addHandler(handler)
+        _desktop_log.setLevel(logging.INFO)
+        _desktop_log.propagate = False
         _desktop_log.info("Desktop launcher starting; diagnostic log: %s", path)
     except Exception:
         # Logging must never prevent the gateway itself from starting.
@@ -293,6 +302,60 @@ def _webview2_available() -> bool:
     return False
 
 
+def _configure_webview2_environment(
+    *,
+    disable_gpu: bool = True,
+    is_windows: bool | None = None,
+    user_data_dir: Path | None = None,
+) -> None:
+    """Prepare a writable WebView2 profile and optional GPU compatibility mode.
+
+    The default Veyra dashboard is a conventional 2D admin UI; software
+    rendering is a safer default on Windows systems whose GPU driver leaves
+    WebView2 with a blank/black surface. Pass --enable-webview-gpu to opt back
+    into hardware acceleration. Set these before pywebview initializes CLR.
+    """
+    if is_windows is None:
+        is_windows = os.name == "nt"
+    if not is_windows:
+        return
+
+    if not os.environ.get("WEBVIEW2_USER_DATA_FOLDER"):
+        if user_data_dir is None:
+            base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
+            user_data_dir = base / "Veyra" / "WebView2"
+        try:
+            user_data_dir.mkdir(parents=True, exist_ok=True)
+            os.environ["WEBVIEW2_USER_DATA_FOLDER"] = str(user_data_dir)
+            _desktop_log.info("WebView2 user data folder: %s", user_data_dir)
+        except OSError:
+            _desktop_log.exception(
+                "Could not create the per-user WebView2 profile at %s; "
+                "WebView2 will choose its default profile location",
+                user_data_dir)
+
+    # Preserve caller-supplied flags. Only add/remove the exact GPU switch;
+    # never replace unrelated enterprise or debugging arguments.
+    current = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "").strip()
+    flags = current.split()
+    has_disable_gpu = any(flag.split("=", 1)[0] == "--disable-gpu" for flag in flags)
+    if disable_gpu and not has_disable_gpu:
+        flags.append("--disable-gpu")
+    elif not disable_gpu and has_disable_gpu:
+        flags = [flag for flag in flags if flag.split("=", 1)[0] != "--disable-gpu"]
+
+    if flags:
+        os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = " ".join(flags)
+    else:
+        os.environ.pop("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", None)
+
+    _desktop_log.info(
+        "WebView2 rendering mode: %s; browser arguments: %s",
+        "software (GPU disabled)" if disable_gpu else "hardware (GPU enabled)",
+        os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "(default)"),
+    )
+
+
 def _offer_webview2_or_browser(url: str) -> bool:
     """WebView2 missing: offer to install it; otherwise use the browser.
 
@@ -342,6 +405,14 @@ def main() -> None:
     parser.add_argument("--install-startup", action="store_true", help="enable launch at Windows/Linux login")
     parser.add_argument("--uninstall-startup", action="store_true", help="disable launch at Windows/Linux login")
     parser.add_argument("--no-startup", action="store_true", help="do not enable login launch on this first run")
+    parser.add_argument(
+        "--enable-webview-gpu", action="store_true",
+        help="enable WebView2 hardware acceleration (use if the default software renderer is slower)",
+    )
+    parser.add_argument(
+        "--debug-webview", action="store_true",
+        help="enable WebView2/JavaScript diagnostics and remote debugging on port 9222",
+    )
     args = parser.parse_args()
 
     if args.install_startup or args.uninstall_startup:
@@ -352,6 +423,9 @@ def main() -> None:
         _notify("Veyra will start at system login." if args.install_startup
                 else "Veyra has been removed from system startup.")
         return
+
+    if os.name == "nt":
+        _configure_webview2_environment(disable_gpu=not args.enable_webview_gpu)
 
     configured = args.config or os.environ.get("ZCODE_GATEWAY_CONFIG")
     if configured:
@@ -417,6 +491,9 @@ def main() -> None:
         raise SystemExit(1) from _server_error
 
     import webview
+    webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
+    if args.debug_webview and os.name == "nt":
+        webview.settings["REMOTE_DEBUGGING_PORT"] = 9222
     window_ref = {}
     exit_requested = threading.Event()
     tray = None
@@ -484,6 +561,22 @@ def main() -> None:
         hidden=bool(args.background and tray is not None))
     window_ref["window"] = window
 
+    def on_webview_loaded(*_event_args) -> None:
+        try:
+            state = window.evaluate_js(
+                "JSON.stringify({ready:document.readyState,title:document.title,"
+                "appHidden:!!document.querySelector('#app')?.hidden,"
+                "loginHidden:!!document.querySelector('#login-overlay')?.hidden,"
+                "startupVisible:!!document.querySelector('#startup-screen') && "
+                "!document.querySelector('#startup-screen').hidden,"
+                "bodyText:(document.body?.innerText || '').slice(0,240)})"
+            )
+            _desktop_log.info("WebView page loaded: %s", state)
+        except Exception:
+            _desktop_log.exception("WebView loaded event fired, but DOM inspection failed")
+
+    window.events.loaded += on_webview_loaded
+
     def on_window_closing() -> bool:
         if exit_requested.is_set():
             return True
@@ -498,7 +591,13 @@ def main() -> None:
 
     window.events.closing += on_window_closing
     gui_backend = "edgechromium" if os.name == "nt" else "qt"
-    webview.start(gui=gui_backend, icon=_brand_icon_path() if os.name != "nt" else None)
+    _desktop_log.info("Starting pywebview: backend=%s url=%s", gui_backend, url)
+    webview.start(
+        gui=gui_backend,
+        icon=_brand_icon_path() if os.name != "nt" else None,
+        debug=bool(args.debug_webview),
+    )
+    _desktop_log.info("pywebview event loop exited")
 
     if tray is not None:
         try:

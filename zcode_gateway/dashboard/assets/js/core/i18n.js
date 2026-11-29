@@ -558,19 +558,11 @@ const en = {
 
 
   "setup.locate.toast": "ZCODEAUTO connected",
-  "setup.title": "Environment setup",
-  "setup.desc": "The account generator needs a real Python, its packages and a Chromium browser. Checks are read-only. Missing packages/browser downloads can be installed here; Linux OS dependencies may require the server installer.",
   "setup.progress.checking": "Checking Python, packages and Chromium. This may take a few seconds...",
   "setup.progress.busy": "Checking environment... On a busy server this can take 10-30 seconds.",
-  "setup.btn.install": "Install missing",
-  "setup.btn.recheck": "Check again",
-  "setup.btn.close": "Close",
   "setup.btn.checking": "Checking...",
   "setup.btn.all_ok": "Everything installed",
-  "setup.ready": "Environment ready. All checks passed.",
 
-  "setup.checked_at": "Checked at {time}",
-  "setup.no_checks": "The server returned no environment checks. Try again or inspect Logs.",
 
   "setup.toast.ready": "Environment ready",
 
@@ -1625,19 +1617,11 @@ const fa = {
 
 
   "setup.locate.toast": "ZCODEAUTO وصل شد",
-  "setup.title": "راه‌اندازی محیط",
-  "setup.desc": "تولیدکننده حساب به پایتون واقعی، بسته‌ها و یه مرورگر کرومیوم نیاز داره. بررسی‌ها فقط‌خواندن. بسته/مرورگر کم رو میشه اینجا نصب کرد؛ وابستگی‌های سیستمی لینوکس ممکنه به نصب‌کننده سرور نیاز داشته باشن.",
   "setup.progress.checking": "پایتون، بسته‌ها و کرومیوم داره بررسی میشه. ممکنه چند ثانیه بکشه...",
   "setup.progress.busy": "در حال بررسی محیط... روی سرور شلوغ ممکنه ۱۰ تا ۳۰ ثانیه بکشه.",
-  "setup.btn.install": "نصب چیزای کم",
-  "setup.btn.recheck": "دوباره بررسی",
-  "setup.btn.close": "بستن",
   "setup.btn.checking": "داره بررسی میکنه...",
   "setup.btn.all_ok": "همه نصبه",
-  "setup.ready": "محیط آماده. همه بررسی‌ها پاس شد.",
 
-  "setup.checked_at": "{time} بررسی شد",
-  "setup.no_checks": "سرور بررسی محیطی نداد. دوباره امتحان کن یا لاگ‌ها رو نگاه کن.",
 
   "setup.toast.ready": "محیط آماده شد",
 

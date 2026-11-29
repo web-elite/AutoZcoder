@@ -4,7 +4,7 @@ name: ci
 
 on:
   push:
-    branches: [main, master, "test/v3.0.0-fa-en"]
+    branches: [main, master, "test/v3.0.0-fa-en", "feature/free-glm-credits"]
   pull_request:
     branches: [main, master, "test/v3.0.0-fa-en"]
 

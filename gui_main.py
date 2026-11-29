@@ -491,9 +491,11 @@ def main() -> None:
         raise SystemExit(1) from _server_error
 
     import webview
-    webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
-    if args.debug_webview and os.name == "nt":
-        webview.settings["REMOTE_DEBUGGING_PORT"] = 9222
+    webview_settings = getattr(webview, "settings", None)
+    if isinstance(webview_settings, dict):
+        webview_settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
+        if args.debug_webview and os.name == "nt":
+            webview_settings["REMOTE_DEBUGGING_PORT"] = 9222
     window_ref = {}
     exit_requested = threading.Event()
     tray = None

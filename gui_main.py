@@ -34,7 +34,7 @@ def _exe_dir() -> Path:
 def _brand_icon_path() -> str:
     """Resolve the bundled Veyra SVG for native Linux window managers."""
     root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
-    icon = root / "assets" / "brand" / "veyra.svg"
+    icon = root / "zcode_gateway" / "dashboard" / "assets" / "brand" / "veyra.svg"
     return str(icon) if icon.is_file() else ""
 
 

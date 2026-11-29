@@ -61,9 +61,9 @@ async def route_openai_chat(request: Request, state: Any, provider_id: str,
                     last_status, last_body = response.status_code, (await response.aread()).decode("utf-8", "replace")[:800]
                     await response.aclose()
                     await client.aclose()
-                    if response.status_code in (401, 403, 429, 500, 502, 503, 504) and index + 1 < len(keys):
+                    if response.status_code in (401, 500, 502, 503, 504) and index + 1 < len(keys):
                         continue
-                    return error(response.status_code if response.status_code in (400,401,403,404,429) else 502,
+                    return error(response.status_code if response.status_code in (400,401,402,403,404,408,413,422,429) else 502,
                                  "provider_error", last_body)
                 async def stream():
                     try:
@@ -90,7 +90,7 @@ async def route_openai_chat(request: Request, state: Any, provider_id: str,
                 if isinstance(data, dict):
                     data["model"] = provider_id + "::" + model_id
                 return JSONResponse(data, status_code=200)
-            if response.status_code in (401, 403, 429, 500, 502, 503, 504) and index + 1 < len(keys):
+            if response.status_code in (401, 500, 502, 503, 504) and index + 1 < len(keys):
                 continue
             return error(response.status_code if response.status_code in (400,401,403,404,429) else 502,
                          "provider_error", last_body)

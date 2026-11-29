@@ -69,8 +69,8 @@ async def messages(
                     pending = ""
                     async for part in upstream.body_iterator:
                         pending += part.decode("utf-8", "replace") if isinstance(part, bytes) else str(part)
-                        while "\\n" in pending:
-                            line, pending = pending.split("\\n", 1)
+                        while "\n" in pending:
+                            line, pending = pending.split("\n", 1)
                             line = line.strip()
                             if not line.startswith("data:"):
                                 continue

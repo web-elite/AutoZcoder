@@ -71,7 +71,7 @@ STATE_COLORS = {
     "exhausted":       "#ff6b7a",
     "paid_exhausted":  "#d5a952",
     "available":       "#3ddc84",
-    "partial":         "#b3a7fb",
+    "partial":         "#8bf0b5",
     "blocked":         "#ff6b7a",
     "account":         "#9aa1b2",
 }
@@ -733,7 +733,7 @@ class App(tk.Tk):
         mark.create_rectangle(0, 0, 5, 40, fill=PALETTE["accent"], width=0)
         btxt = ttk.Frame(brand, style="Panel.TFrame")
         btxt.pack(side="left")
-        ttk.Label(btxt, text="Zcode Gateway", style="PanelTitle.TLabel",
+        ttk.Label(btxt, text="Veyra AI Gateway", style="PanelTitle.TLabel",
                   font=F_H1).pack(anchor="w")
         link = ttk.Label(btxt, text="Coded by @B3hnamR  \u00b7  t.me/B3hnamR",
                          style="PanelLink.TLabel", font=F_SMALL)
@@ -1723,7 +1723,7 @@ class App(tk.Tk):
                     "Port in use",
                     f"Another process is already listening on "
                     f"{self.server.host}:{self.server.port} (perhaps a second "
-                    f"Zcode Gateway?).\n\nChange 'port' on the Settings tab, "
+                    f"Veyra AI Gateway?).\n\nChange 'port' on the Settings tab, "
                     f"then Save & Restart.")
             else:
                 messagebox.showerror("Gateway", f"Could not start:\n{err}")

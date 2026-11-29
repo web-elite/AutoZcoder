@@ -174,3 +174,48 @@ def create_tray_icon(on_show: Callable[[], None], on_exit: Callable[[], None]):
         pystray.MenuItem("Exit Veyra", lambda _icon, _item: on_exit()),
     )
     return pystray.Icon("veyra", tray_image(), "Veyra AI Gateway", menu=menu)
+
+
+def create_qt_tray_icon(window, on_exit: Callable[[], None]):
+    """Create a native Qt tray menu on Linux; it shares pywebview's Qt loop."""
+    from PyQt6.QtGui import QAction, QIcon, QImage, QPixmap
+    from PyQt6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+
+    pil_image = tray_image()
+    raw = pil_image.tobytes("raw", "RGBA")
+    qimage = QImage(raw, pil_image.width, pil_image.height,
+                    pil_image.width * 4, QImage.Format.Format_RGBA8888).copy()
+    app = QApplication.instance()
+    if app is None:
+        raise RuntimeError("Qt application is not initialized")
+
+    tray = QSystemTrayIcon(QIcon(QPixmap.fromImage(qimage)), app)
+    tray.setToolTip("Veyra AI Gateway")
+
+    menu = QMenu()
+    open_action = QAction("Open Veyra", menu)
+    open_action.triggered.connect(window.show)
+    menu.addAction(open_action)
+
+    startup_action = QAction("Launch at system login", menu)
+    startup_action.setCheckable(True)
+    startup_action.setChecked(startup_enabled())
+    startup_action.toggled.connect(set_startup_enabled)
+    menu.addAction(startup_action)
+
+    menu.addSeparator()
+    exit_action = QAction("Exit Veyra", menu)
+    exit_action.triggered.connect(on_exit)
+    menu.addAction(exit_action)
+
+    tray.setContextMenu(menu)
+    tray.activated.connect(
+        lambda reason: window.show()
+        if reason in (QSystemTrayIcon.ActivationReason.Trigger,
+                      QSystemTrayIcon.ActivationReason.DoubleClick)
+        else None)
+    tray.show()
+    # Keep QAction/QMenu alive for the lifetime of the tray icon.
+    tray._veyra_menu = menu
+    tray._veyra_actions = (open_action, startup_action, exit_action)
+    return tray

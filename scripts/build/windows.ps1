@@ -108,11 +108,29 @@ function Invoke-CapturedProcess {
     }
 }
 
-function Test-Python313 {
+function Get-PythonBuildRuntime {
     param([string]$Executable)
-    if (-not $Executable -or -not (Test-Path -LiteralPath $Executable -PathType Leaf)) { return $false }
-    $probe = Invoke-CapturedProcess -FilePath $Executable -Arguments '-c "import sys; raise SystemExit(0 if sys.version_info[:2] == (3, 13) else 1)"'
-    return ($probe.ExitCode -eq 0)
+
+    if (-not $Executable -or -not (Test-Path -LiteralPath $Executable -PathType Leaf)) {
+        return $null
+    }
+
+    # Accept supported stable CPython lines used by the current dependency set.
+    # This intentionally probes the interpreter, not just a WindowsApps alias.
+    $probe = Invoke-CapturedProcess -FilePath $Executable -Arguments '-c "import sys; print(str(sys.version_info.major)+\".\"+str(sys.version_info.minor)); print(sys.executable)"'
+    if ($probe.ExitCode -ne 0) { return $null }
+
+    $lines = @($probe.StdOut -split "\r?\n" | Where-Object { $_.Trim() })
+    if ($lines.Count -lt 2 -or $lines[0].Trim() -notmatch '^3\.(12|13|14)$') {
+        return $null
+    }
+
+    $runtimePath = $lines[1].Trim()
+    if (-not $runtimePath) { $runtimePath = $Executable }
+    return [pscustomobject]@{
+        Executable = $runtimePath
+        Version = $lines[0].Trim()
+    }
 }
 
 function Test-WebView2Runtime {
@@ -133,71 +151,137 @@ function Test-WebView2Runtime {
     return $false
 }
 
-# 1) Python 3.13.17 — last Python 3.13 release with official Windows installers.
-# Install into the project so the build remains independent of system Python.
+# 1) Find a real, compatible Python runtime before installing anything.
+# Prefer the project's venv, then explicit Python commands, then the legacy
+# launcher. WindowsApps aliases are accepted only when a real interpreter
+# successfully executes a version probe.
 $venvDir = Join-Path $Here ".venv"
 $venvPython = Join-Path $venvDir "Scripts\python.exe"
 $py = $null
+$systemPython = $null
+$pythonInfo = $null
 
-if (Test-Python313 $venvPython) {
-    $py = $venvPython
-    Write-Host "  Python : reusing project virtual environment" -ForegroundColor Green
-} else {
-    $systemPython = $null
+$pythonCandidates = @()
+if (Test-Path -LiteralPath $venvPython -PathType Leaf) {
+    $pythonCandidates += $venvPython
+}
+foreach ($commandName in @("python.exe", "python3.exe", "python3.14.exe", "python3.13.exe", "python3.12.exe")) {
+    foreach ($command in @(Get-Command $commandName -All -ErrorAction SilentlyContinue)) {
+        if ($command.Source) { $pythonCandidates += $command.Source }
+    }
+}
+
+# Check common per-user installation locations even if PATH/App Execution
+# Aliases are stale or point to a different Python line.
+$pythonCandidates += @(
+    (Join-Path $env:LOCALAPPDATA "Programs\Python\Python314\python.exe"),
+    (Join-Path $env:LOCALAPPDATA "Programs\Python\Python313\python.exe"),
+    (Join-Path $env:LOCALAPPDATA "Programs\Python\Python312\python.exe"),
+    (Join-Path $env:LOCALAPPDATA "Python\bin\python3.14.exe"),
+    (Join-Path $env:LOCALAPPDATA "Python\bin\python3.13.exe"),
+    (Join-Path $env:LOCALAPPDATA "Python\bin\python3.12.exe")
+)
+
+$detectedRuntimes = @()
+foreach ($candidate in ($pythonCandidates | Select-Object -Unique)) {
+    $info = Get-PythonBuildRuntime -Executable $candidate
+    if ($info) { $detectedRuntimes += $info }
+}
+
+if ($detectedRuntimes.Count -gt 0) {
+    # Prefer the highest compatible version found.
+    $pythonInfo = $detectedRuntimes |
+        Sort-Object @{Expression={ [version]($_.Version + ".0") }; Descending=$true} |
+        Select-Object -First 1
+    $systemPython = $pythonInfo.Executable
+    Write-Host "  Python : found working Python $($pythonInfo.Version) at $systemPython" -ForegroundColor Green
+}
+
+if (-not $systemPython) {
     $launcher = Get-Command py.exe -ErrorAction SilentlyContinue
     if ($launcher) {
-        # "No suitable Python runtime found" is an expected result on a fresh
-        # machine. Capture stderr without allowing PowerShell to abort the build.
-        $launcherProbe = Invoke-CapturedProcess -FilePath $launcher.Source -Arguments '-3.13 -c "import sys; print(sys.executable)"'
-        if ($launcherProbe.ExitCode -eq 0) {
-            $candidate = $launcherProbe.StdOut.Trim()
-            if (Test-Python313 $candidate) {
-                $systemPython = $candidate
+        foreach ($requested in @("3.14", "3.13", "3.12")) {
+            # Legacy py.exe may return 103 when a requested version is absent.
+            # Capture that status; it is a discovery miss, not a build failure.
+            $launcherArgs = '-{0} -c "import sys; print(sys.executable)"' -f $requested
+            $launcherProbe = Invoke-CapturedProcess -FilePath $launcher.Source -Arguments $launcherArgs
+            if ($launcherProbe.ExitCode -eq 0) {
+                $candidate = ($launcherProbe.StdOut -split "\r?\n" | Select-Object -First 1).Trim()
+                $info = Get-PythonBuildRuntime -Executable $candidate
+                if ($info) {
+                    $systemPython = $info.Executable
+                    $pythonInfo = $info
+                    break
+                }
             }
         }
     }
-    if (-not $systemPython) {
-        $pythonCommand = Get-Command python.exe -ErrorAction SilentlyContinue
-        if ($pythonCommand -and (Test-Python313 $pythonCommand.Source)) {
-            $systemPython = $pythonCommand.Source
+}
+
+if (-not $systemPython) {
+    # CPython's official NuGet package is intended for build/CI scenarios and
+    # avoids the interactive Python Install Manager / launcher exit-code path.
+    $pythonVersion = "3.13.17"
+    $pythonHome = Join-Path $toolRoot "python-$pythonVersion"
+    $localPython = Join-Path $pythonHome "tools\python.exe"
+
+    $localInfo = Get-PythonBuildRuntime -Executable $localPython
+    if ($localInfo) {
+        $systemPython = $localInfo.Executable
+        $pythonInfo = $localInfo
+        Write-Host "  Python : reusing local CPython NuGet runtime $($localInfo.Version)" -ForegroundColor Green
+    } else {
+        $nugetPackage = Join-Path $downloadRoot "python.$pythonVersion.nupkg"
+        $nugetZip = Join-Path $downloadRoot "python.$pythonVersion.zip"
+        $nugetHash = Join-Path $downloadRoot "python.$pythonVersion.nupkg.sha512"
+        $nugetUrl = "https://api.nuget.org/v3-flatcontainer/python/$pythonVersion/python.$pythonVersion.nupkg"
+        $nugetHashUrl = "$nugetUrl.sha512"
+
+        Write-Host "  downloading official CPython $pythonVersion build package from NuGet..." -ForegroundColor Yellow
+        Invoke-WebRequest -Uri $nugetUrl -OutFile $nugetPackage -UseBasicParsing
+        Invoke-WebRequest -Uri $nugetHashUrl -OutFile $nugetHash -UseBasicParsing
+
+        $expectedHash = (Get-Content -LiteralPath $nugetHash -Raw).Trim()
+        try {
+            $expectedBytes = [Convert]::FromBase64String($expectedHash)
+        } catch {
+            throw "NuGet returned an invalid SHA-512 checksum for CPython $pythonVersion."
         }
-    }
-
-    if (-not $systemPython) {
-        $pythonVersion = "3.13.17"
-        $pythonHome = Join-Path $toolRoot "python-$pythonVersion"
-        $localPython = Join-Path $pythonHome "python.exe"
-
-        # Reuse a previous script-managed install before downloading anything.
-        if (Test-Python313 $localPython) {
-            $systemPython = $localPython
-            Write-Host "  Python : reusing local bootstrap install" -ForegroundColor Green
-        } else {
-            $pythonInstaller = Join-Path $downloadRoot "python-$pythonVersion-amd64.exe"
-            $pythonUrl = "https://www.python.org/ftp/python/$pythonVersion/python-$pythonVersion-amd64.exe"
-            $pythonSha256 = "5da012101ba2e17113a9a1cd901e9ce1441086f2b7ecb5de06ec94163899a190"
-            Save-VerifiedDownload -Url $pythonUrl -Destination $pythonInstaller -Sha256 $pythonSha256
-
-            if (Test-Path -LiteralPath $pythonHome) {
-                Remove-Item -LiteralPath $pythonHome -Recurse -Force
-            }
-            New-Item -ItemType Directory -Force -Path $pythonHome | Out-Null
-            Write-Host "  installing Python $pythonVersion locally..." -ForegroundColor Yellow
-            & $pythonInstaller /quiet "InstallAllUsers=0" "TargetDir=$pythonHome" "PrependPath=0" "Include_pip=1" "Include_launcher=0" "Include_test=0" "Shortcuts=0"
-            $pythonInstallCode = $LASTEXITCODE
-            if ($pythonInstallCode -notin @(0, 3010)) {
-                throw "Python installer failed with exit code $pythonInstallCode"
-            }
-            $systemPython = $localPython
+        $expectedHex = ([BitConverter]::ToString($expectedBytes)).Replace("-", "").ToLowerInvariant()
+        $actualHex = (Get-FileHash -LiteralPath $nugetPackage -Algorithm SHA512).Hash.ToLowerInvariant()
+        if ($actualHex -ne $expectedHex) {
+            Remove-Item -LiteralPath $nugetPackage -Force -ErrorAction SilentlyContinue
+            throw "CPython NuGet SHA-512 verification failed."
         }
-    }
 
-    if (-not (Test-Python313 $systemPython)) {
-        throw "Could not locate or install a working Python 3.13 interpreter."
-    }
+        if (Test-Path -LiteralPath $pythonHome) {
+            Remove-Item -LiteralPath $pythonHome -Recurse -Force
+        }
+        if (Test-Path -LiteralPath $nugetZip) {
+            Remove-Item -LiteralPath $nugetZip -Force
+        }
+        Move-Item -LiteralPath $nugetPackage -Destination $nugetZip
+        New-Item -ItemType Directory -Force -Path $pythonHome | Out-Null
+        Expand-Archive -LiteralPath $nugetZip -DestinationPath $pythonHome -Force
 
-    # Recreate only this project's disposable virtual environment when its
-    # interpreter is missing or points at a different Python minor version.
+        $localInfo = Get-PythonBuildRuntime -Executable $localPython
+        if (-not $localInfo) {
+            throw "The CPython NuGet package was extracted, but tools\python.exe did not pass the runtime check."
+        }
+        $systemPython = $localInfo.Executable
+        $pythonInfo = $localInfo
+        Write-Host "  Python : installed local CPython NuGet runtime $($localInfo.Version)" -ForegroundColor Green
+    }
+}
+
+if (-not $systemPython) {
+    throw "No usable Python 3.12, 3.13 or 3.14 runtime could be found or installed."
+}
+
+# Recreate only this project's disposable virtual environment when its
+# interpreter is missing or points at a different Python runtime.
+$venvInfo = Get-PythonBuildRuntime -Executable $venvPython
+if (-not $venvInfo -or $venvInfo.Version -ne $pythonInfo.Version) {
     if (Test-Path -LiteralPath $venvDir) {
         Write-Host "  recreating incompatible .venv..." -ForegroundColor Yellow
         Remove-Item -LiteralPath $venvDir -Recurse -Force
@@ -205,10 +289,10 @@ if (Test-Python313 $venvPython) {
     Write-Host "  creating project virtual environment..." -ForegroundColor Yellow
     & $systemPython -m venv $venvDir
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $venvPython)) {
-        throw "Python could not create the project .venv"
+        throw "Python $($pythonInfo.Version) could not create the project .venv"
     }
-    $py = $venvPython
 }
+$py = $venvPython
 
 # Always reconcile project dependencies. pip writes only into .venv.
 Write-Host "  checking/installing Python build dependencies..." -ForegroundColor Yellow

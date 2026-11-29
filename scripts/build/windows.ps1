@@ -121,7 +121,7 @@ function Get-PythonBuildRuntime {
     if ($probe.ExitCode -ne 0) { return $null }
 
     $lines = @($probe.StdOut -split "\r?\n" | Where-Object { $_.Trim() })
-    if ($lines.Count -lt 2 -or $lines[0].Trim() -notmatch '^3\.(12|13|14|15)) {
+    if ($lines.Count -lt 2 -or $lines[0].Trim() -notmatch '^3\.(12|13|14|15)$') {
         return $null
     }
 

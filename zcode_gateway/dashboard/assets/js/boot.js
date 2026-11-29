@@ -145,6 +145,7 @@ async function paintVersion() {
 /* -------------------------------------------------------------- login ---- */
 
 function showLogin(message) {
+  window.__veyraStartup?.ready();
   $("#app").hidden = true;
   $("#login-overlay").hidden = false;
   const err = $("#login-error");
@@ -156,6 +157,7 @@ function showLogin(message) {
 }
 
 function hideLogin() {
+  window.__veyraStartup?.ready();
   $("#login-overlay").hidden = true;
   $("#app").hidden = false;
 }
@@ -340,5 +342,9 @@ async function main() {
 
 main().catch((err) => {
   console.error(err);
-  toast("dashboard failed to start: " + err.message, "err", 10000);
+  window.__veyraStartup?.fail(
+    "The dashboard could not start",
+    String(err?.message || err || "Unknown startup error").slice(0, 400)
+  );
+  toast("dashboard failed to start: " + (err?.message || err), "err", 10000);
 });

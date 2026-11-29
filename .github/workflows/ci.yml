@@ -1,5 +1,9 @@
 name: ci
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 # Fast test gate on every push/PR to main and the Persian validation branch.
 
 on:

@@ -72,3 +72,6 @@ ZcodeGateway.exe.backup
 ZcodeGateway.new.exe.sha256
 ZcodeGateway.update-next.exe
 ZcodeGateway.next
+
+# Generated Windows application icon (made by scripts/packaging/make_veyra_icon.py)
+assets/veyra.ico

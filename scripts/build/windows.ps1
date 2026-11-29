@@ -121,23 +121,31 @@ if (Test-Python313 $venvPython) {
 
     if (-not $systemPython) {
         $pythonVersion = "3.13.17"
-        $pythonInstaller = Join-Path $downloadRoot "python-$pythonVersion-amd64.exe"
-        $pythonUrl = "https://www.python.org/ftp/python/$pythonVersion/python-$pythonVersion-amd64.exe"
-        $pythonSha256 = "5da012101ba2e17113a9a1cd901e9ce1441086f2b7ecb5de06ec94163899a190"
-        Save-VerifiedDownload -Url $pythonUrl -Destination $pythonInstaller -Sha256 $pythonSha256
-
         $pythonHome = Join-Path $toolRoot "python-$pythonVersion"
-        if (Test-Path -LiteralPath $pythonHome) {
-            Remove-Item -LiteralPath $pythonHome -Recurse -Force
+        $localPython = Join-Path $pythonHome "python.exe"
+
+        # Reuse a previous script-managed install before downloading anything.
+        if (Test-Python313 $localPython) {
+            $systemPython = $localPython
+            Write-Host "  Python : reusing local bootstrap install" -ForegroundColor Green
+        } else {
+            $pythonInstaller = Join-Path $downloadRoot "python-$pythonVersion-amd64.exe"
+            $pythonUrl = "https://www.python.org/ftp/python/$pythonVersion/python-$pythonVersion-amd64.exe"
+            $pythonSha256 = "5da012101ba2e17113a9a1cd901e9ce1441086f2b7ecb5de06ec94163899a190"
+            Save-VerifiedDownload -Url $pythonUrl -Destination $pythonInstaller -Sha256 $pythonSha256
+
+            if (Test-Path -LiteralPath $pythonHome) {
+                Remove-Item -LiteralPath $pythonHome -Recurse -Force
+            }
+            New-Item -ItemType Directory -Force -Path $pythonHome | Out-Null
+            Write-Host "  installing Python $pythonVersion locally..." -ForegroundColor Yellow
+            & $pythonInstaller /quiet "InstallAllUsers=0" "TargetDir=$pythonHome" "PrependPath=0" "Include_pip=1" "Include_launcher=0" "Include_test=0" "Shortcuts=0"
+            $pythonInstallCode = $LASTEXITCODE
+            if ($pythonInstallCode -notin @(0, 3010)) {
+                throw "Python installer failed with exit code $pythonInstallCode"
+            }
+            $systemPython = $localPython
         }
-        New-Item -ItemType Directory -Force -Path $pythonHome | Out-Null
-        Write-Host "  installing Python $pythonVersion locally..." -ForegroundColor Yellow
-        & $pythonInstaller /quiet "InstallAllUsers=0" "TargetDir=$pythonHome" "PrependPath=0" "Include_pip=1" "Include_launcher=0" "Include_test=0" "Shortcuts=0"
-        $pythonInstallCode = $LASTEXITCODE
-        if ($pythonInstallCode -notin @(0, 3010)) {
-            throw "Python installer failed with exit code $pythonInstallCode"
-        }
-        $systemPython = Join-Path $pythonHome "python.exe"
     }
 
     if (-not (Test-Python313 $systemPython)) {

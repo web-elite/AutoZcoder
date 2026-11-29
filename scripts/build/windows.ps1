@@ -1,10 +1,10 @@
-# windows.ps1 - package the Zcode Gateway desktop client as a single .exe
+# windows.ps1 - package the Veyra AI Gateway desktop client as a single .exe
 #
 #   .\scripts\build\windows.ps1              build
 #   .\scripts\build\windows.ps1 -Clean       wipe .local/build/ .local/dist/ first
 #   .\scripts\build\windows.ps1 -Console     keep a console window (useful for debugging)
 #
-# Output: .\.local\dist\ZcodeGateway.exe   (~single file, no Python needed to run)
+# Output: .\.local\dist\Veyra.exe   (~single file, no Python needed to run)
 
 [CmdletBinding()]
 param(
@@ -16,7 +16,7 @@ $ErrorActionPreference = "Stop"
 $Here = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\.."))
 Set-Location $Here
 
-Write-Host "Zcode Gateway - exe build" -ForegroundColor Cyan
+Write-Host "Veyra - Windows desktop build" -ForegroundColor Cyan
 Write-Host "  workdir: $Here"
 
 if ($Clean) {
@@ -40,7 +40,7 @@ Write-Host "  python : $py$(if (-not $usingVenv) { '  (no .venv — will NOT pip
 # installing into a shared/system Python mutates the user's machine)
 & $py -c "import PyInstaller" 2>$null
 $needInstaller = $LASTEXITCODE -ne 0
-& $py -c "import yaml, httpx, fastapi, uvicorn, socks, webview, clr" 2>$null
+& $py -c "import yaml, httpx, fastapi, uvicorn, socks, webview, clr, pystray, PIL" 2>$null
 $needRuntime = $LASTEXITCODE -ne 0
 if (($needInstaller -or $needRuntime) -and -not $usingVenv) {
     throw "build deps missing and no .venv found at $Here\.venv - " +
@@ -114,8 +114,10 @@ if (Test-Path $mintExe) {
     throw "Required native helper is missing. Install Bun to build it."
 }
 
-# icon: official Zcode logo, extracted to assets/ by tools/make_icon.py
-$icon = Join-Path $Here "assets\zcode.ico"
+# Generate the Veyra application icon from the vector brand asset.
+& $py (Join-Path $Here "scripts\packaging\make_veyra_icon.py")
+if ($LASTEXITCODE -ne 0) { throw "Veyra icon generation failed" }
+$icon = Join-Path $Here "assets\veyra.ico"
 $iconArg = @()
 if (Test-Path $icon) { $iconArg = @("--icon", $icon) }
 
@@ -130,7 +132,7 @@ $buildArgs = @(
     "--clean",
     "--onefile",
     $mode,
-    "--name", "ZcodeGateway",
+    "--name", "Veyra",
     # uvicorn loads these dynamically, so PyInstaller cannot see them
     "--collect-submodules", "uvicorn",
     "--hidden-import", "uvicorn.logging",
@@ -159,8 +161,10 @@ $buildArgs = @(
     "--hidden-import", "h11",
     "--hidden-import", "yaml",
     "--hidden-import", "fastapi.staticfiles",
-    # pywebview + its Windows WebView2 backend
+    # pywebview + Windows WebView2 and the Veyra system tray.
     "--collect-submodules", "webview",
+    "--collect-submodules", "pystray",
+    "--collect-submodules", "PIL",
     "--hidden-import", "clr",
     "--hidden-import", "pythonnet",
     # account-generator integration: imported lazily inside api_dash handlers,
@@ -200,5 +204,4 @@ if (-not (Test-Path $exe)) { throw "expected output missing: $exe" }
 
 $size = [math]::Round((Get-Item $exe).Length / 1MB, 1)
 Write-Host "`n  built: $exe  ($size MB)" -ForegroundColor Green
-Write-Host "`nRun it, or copy it next to your accounts/ folder." -ForegroundColor Cyan
-Write-Host "It writes config.yaml beside itself on first launch." -ForegroundColor Cyan
+Write-Host "`nRun Veyra. The first launch registers it at Windows sign-in; use the tray menu to change this." -ForegroundColor Cyan

@@ -50,6 +50,7 @@ def test_first_run_enables_login_startup_but_saved_opt_out_is_respected(monkeypa
 
 
 def test_tray_image_is_a_square_rgba_asset():
+    pytest.importorskip("PIL")
     image = desktop.tray_image()
     assert image.mode == "RGBA"
     assert image.size == (64, 64)

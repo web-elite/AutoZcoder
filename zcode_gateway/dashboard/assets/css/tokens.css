@@ -40,16 +40,16 @@
   --s-11: 56px;
 
   /* ---- radii ---------------------------------------------------------- */
-  --r-sm: 4px;
-  --r-md: 6px;
-  --r-lg: 10px;
-  --r-xl: 14px;
+  --r-sm: 6px;
+  --r-md: 9px;
+  --r-lg: 14px;
+  --r-xl: 18px;
   --r-full: 999px;
 
   /* ---- layout --------------------------------------------------------- */
-  --sidebar-w: 228px;
-  --topbar-h: 52px;
-  --view-max: 1280px;
+  --sidebar-w: 252px;
+  --topbar-h: 76px;
+  --view-max: 1440px;
 
   /* ---- motion --------------------------------------------------------- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -71,27 +71,27 @@
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg: #0b0d11;
-  --bg-sunken: #07090c;
-  --surface: #111419;
-  --surface-2: #171b22;
-  --surface-3: #1e232c;
-  --surface-hover: #1b2029;
+  --bg: #090F0C;
+  --bg-sunken: #070C09;
+  --surface: #101812;
+  --surface-2: #151F18;
+  --surface-3: #202B23;
+  --surface-hover: #1B2A20;
 
-  --border: #242a35;
-  --border-strong: #333b49;
-  --border-subtle: #1a1f27;
+  --border: #26352B;
+  --border-strong: #3B5141;
+  --border-subtle: #1A271E;
 
-  --fg: #e6e9ef;
-  --fg-muted: #949cad;
-  --fg-faint: #6b7384;
+  --fg: #ECF4ED;
+  --fg-muted: #A0B1A2;
+  --fg-faint: #718377;
   --fg-on-accent: #0b0d11;
 
-  --accent: #7c8cff;
-  --accent-hover: #8e9bff;
-  --accent-fg: #aeb7ff;
-  --accent-bg: #181b2e;
-  --accent-border: #2e3356;
+  --accent: #40D987;
+  --accent-hover: #6BE6A0;
+  --accent-fg: #8BF0B5;
+  --accent-bg: #10291B;
+  --accent-border: #24583A;
 
   --ok: #3fb950;
   --ok-bg: #0e2514;
@@ -105,9 +105,9 @@
   --err-bg: #2d1115;
   --err-border: #55222a;
 
-  --info: #58a6ff;
-  --info-bg: #0d2033;
-  --info-border: #1b3a5c;
+  --info: #70B6A1;
+  --info-bg: #11251D;
+  --info-border: #294B39;
 
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-md: 0 4px 16px rgb(0 0 0 / 0.45);
@@ -136,11 +136,11 @@
   --fg-faint: #828b9c;
   --fg-on-accent: #ffffff;
 
-  --accent: #4f5bd5;
-  --accent-hover: #4350c4;
-  --accent-fg: #3a44a8;
-  --accent-bg: #eef0fd;
-  --accent-border: #ccd2f7;
+  --accent: #238A55;
+  --accent-hover: #1C7447;
+  --accent-fg: #17613B;
+  --accent-bg: #E7F7ED;
+  --accent-border: #B9E6C9;
 
   --ok: #1a7f37;
   --ok-bg: #e8f5ec;

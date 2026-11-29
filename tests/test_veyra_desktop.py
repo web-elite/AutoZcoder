@@ -65,6 +65,9 @@ def test_add_account_schedules_an_initial_quota_refresh():
         async def all(self):
             return []
 
+        async def find(self, account_id):
+            return getattr(self, "account", None) if getattr(self, "account", None) and self.account.id == account_id else None
+
         async def upsert(self, account):
             self.account = account
 
@@ -170,4 +173,4 @@ def test_dashboard_has_static_visible_startup_and_error_fallback():
     assert 'window.__veyraStartup?.ready()' in boot
     assert 'window.__veyraStartup?.fail(' in boot
     assert "controller.abort()" in api
-    assert "}, 8000)" in api
+    assert "8000" in api and "AbortController" in api

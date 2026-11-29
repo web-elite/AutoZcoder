@@ -50,7 +50,7 @@ async def route_openai_chat(request: Request, state: Any, provider_id: str,
             if payload.get("stream"):
                 upstream_request = client.build_request(
                     "POST", url,
-                    headers={"Authorization": "Bearer " + token,
+                    headers={"Authorization": provider.get("auth_scheme", "Bearer") + " " + token,
                              "Content-Type": "application/json",
                              "Accept": "text/event-stream"},
                     json=payload,
@@ -76,7 +76,7 @@ async def route_openai_chat(request: Request, state: Any, provider_id: str,
                                          media_type=response.headers.get("content-type", "text/event-stream"),
                                          headers={"cache-control": "no-cache", "x-accel-buffering": "no"})
             response = await client.post(url, headers={
-                "Authorization": "Bearer " + token,
+                "Authorization": provider.get("auth_scheme", "Bearer") + " " + token,
                 "Content-Type": "application/json",
                 "Accept": "application/json",
             }, json=payload)

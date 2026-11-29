@@ -17,19 +17,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: "1.3.14"
-      - name: Create the project environment
-        shell: pwsh
-        run: |
-          python -m venv .venv
-          .\.venv\Scripts\python -m pip install --upgrade pip
-          .\.venv\Scripts\python -m pip install -r requirements/windows.txt pyinstaller
-      - name: Build Veyra using the local Windows build script
+      - name: Bootstrap all missing prerequisites and build Veyra
         shell: pwsh
         run: .\scripts\build\windows.ps1 -Clean
       - name: Smoke-test the frozen gateway

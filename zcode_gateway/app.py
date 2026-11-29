@@ -15,6 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import __version__
 from .api_admin import router as admin_router
+from .api_credits import router as credits_router
 from .api_dash import vpn_relay_exits
 from .api_anthropic import router as anthropic_router
 from .api_dash import router as dash_router
@@ -122,12 +123,17 @@ async def lifespan(app: FastAPI):
     pkg_log = logging.getLogger("zcode_gateway")
     pkg_log.addHandler(log_buffer)
 
+    from .credits import CreditProviderManager
+    credits_path = Path(cfg.store.sqlite_path).with_name("free-glm-credits.json")
+    credits_manager = CreditProviderManager(credits_path)
+
     app.state.app_state = AppState(
         cfg=cfg, pool=pool, tokens=tokens, client=client,
         registry=registry, store=store, capture=capture, service=service,
         limiter=RateLimiter(),
         catalog=catalog,
         relay_manager=relay_manager,
+        credits=credits_manager,
     )
     app.state.app_state.log_buffer = log_buffer
     # pool + relay events (drained, DEAD, expiring, cooled) feed the bell
@@ -298,6 +304,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     app.include_router(openai_router)        # /v1/chat/completions, /v1/completions, /v1/models
     app.include_router(anthropic_router)     # /v1/messages, /v1/messages/count_tokens
     app.include_router(admin_router)         # /admin/*
+    app.include_router(credits_router)       # /admin/credits/*
     app.include_router(dash_router)          # /dash + /admin/dash/*
     app.include_router(health_router)        # /health, /ready, /metrics
 

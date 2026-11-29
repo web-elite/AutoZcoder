@@ -135,7 +135,7 @@ def test_empty_pool_has_named_unknown_models_not_fake_eligibility():
 
 
 def test_ui_retains_catalog_sync_and_uses_public_accounts_read():
-    source = (VIEWS / "models.js").read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parents[1] / "zcode_gateway/dashboard/assets/js/views/models.js").read_text(encoding="utf-8")
     assert 'api.post("/admin/models/catalog/refresh"' in source
     assert 'api.get("/admin/accounts", { signal })' in source
     assert "aggregateModelQuotas" in source
@@ -259,7 +259,7 @@ window.view = await mount({root:document.querySelector('#root'),signal:new Abort
 
 
 def test_accounts_kpis_refresh_while_search_field_keeps_focus():
-    source = (VIEWS / "accounts.js").read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parents[1] / "zcode_gateway/dashboard/assets/js/views/accounts.js").read_text(encoding="utf-8")
     assert "const filtering = active?.type === \"search\" && root.contains(active)" in source
     assert "selectionStart" in source and "selectionEnd" in source
     assert "if (!force && filtering)" not in source

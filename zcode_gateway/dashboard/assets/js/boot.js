@@ -27,6 +27,8 @@ const SECTIONS = [
       load: () => import("./views/accounts.js") },
     { name: "models", icon: "models", poll: 8000,
       load: () => import("./views/models.js") },
+    { name: "credits", icon: "bolt", poll: 0,
+      load: () => import("./views/credits.js") },
     { title: "Generator", navKey: "nav.item.generator", icon: "bolt", children: [
       { name: "generator", title: "Manual signup", navKey: "nav.item.manual_signup", poll: 3000, load: () => import("./views/generator.js") },
       { name: "generator/auto", title: "Auto Generate", navKey: "nav.item.auto_generate", poll: 3000, load: () => import("./views/auto-generate.js") },

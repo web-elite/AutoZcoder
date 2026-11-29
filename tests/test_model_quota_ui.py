@@ -256,3 +256,11 @@ window.view = await mount({root:document.querySelector('#root'),signal:new Abort
         assert not errors
         assert not unexpected
         browser.close()
+
+
+def test_accounts_kpis_refresh_while_search_field_keeps_focus():
+    source = (VIEWS / "accounts.js").read_text(encoding="utf-8")
+    assert "const filtering = active?.type === \"search\" && root.contains(active)" in source
+    assert "selectionStart" in source and "selectionEnd" in source
+    assert "if (!force && filtering)" not in source
+    assert "render(root, accs.accounts || [], pool || {}, load" in source

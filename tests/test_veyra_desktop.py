@@ -164,6 +164,7 @@ def test_dashboard_has_static_visible_startup_and_error_fallback():
 
     assert 'id="startup-screen"' in html
     assert 'id="startup-browser-link"' in html
+    assert 'id="startup-browser-link" href="/dash" target="_blank" rel="noopener">' in html
     assert "window.__veyraStartup" in html
     assert ".startup-screen {" in css
     assert 'window.__veyraStartup?.ready()' in boot

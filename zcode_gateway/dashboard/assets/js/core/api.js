@@ -52,6 +52,7 @@ async function request(path, { method = "GET", body, signal, headers } = {}) {
   const opts = {
     method,
     signal,
+    cache: "no-store",
     headers: { Authorization: "Bearer " + adminKey, ...headers },
   };
   if (body !== undefined) {

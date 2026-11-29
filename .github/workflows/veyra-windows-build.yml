@@ -17,6 +17,21 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify missing-Python launcher errors are safely captured
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          $source = Get-Content .\scripts\build\windows.ps1 -Raw
+          $ast = [System.Management.Automation.Language.Parser]::ParseInput($source, [ref]$tokens, [ref]$parseErrors)
+          if ($parseErrors.Count -gt 0) { throw ($parseErrors | Out-String) }
+          $function = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq "Invoke-CapturedProcess" }, $true)
+          if (-not $function) { throw "Invoke-CapturedProcess function not found in windows.ps1" }
+          . ([scriptblock]::Create($function.Extent.Text))
+          $probe = Invoke-CapturedProcess -FilePath $env:ComSpec -Arguments "/d /c echo NoSuitablePythonRuntimeFound 1>&2 & exit /b 103"
+          if ($probe.ExitCode -ne 103) { throw "Expected exit code 103; received $($probe.ExitCode)" }
+          if ($probe.StdErr -notmatch "NoSuitablePythonRuntimeFound") { throw "Expected stderr was not captured: $($probe.StdErr)" }
+          Write-Host "PASS: missing Python runtime stderr is captured without terminating PowerShell."
       - name: Bootstrap all missing prerequisites and build Veyra
         shell: pwsh
         run: .\scripts\build\windows.ps1 -Clean

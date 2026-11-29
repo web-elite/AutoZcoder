@@ -49,7 +49,7 @@ async def test_credit_provider(request: Request, provider_id: str,
         for index, token in enumerate(keys):
             try:
                 response = await client.get(base + "/models",
-                    headers={"Authorization": "Bearer " + token,
+                    headers={"Authorization": meta.get("auth_scheme", "Bearer") + " " + token,
                              "Accept": "application/json"})
                 if response.status_code == 200:
                     manager.set_check(provider_id, "ok")

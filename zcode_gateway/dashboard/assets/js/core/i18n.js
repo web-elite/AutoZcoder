@@ -91,25 +91,25 @@ const en = {
 
   // ---- settings view -----------------------------------------------------
   "settings.title": "Settings",
-  "settings.filter.placeholder": "Filter settings…",
-  "settings.filter.aria": "Filter settings",
+
+
   "settings.sections": "Settings sections",
   "settings.on": "On",
   "settings.off": "Off",
-  "settings.current": "(current)",
-  "settings.config.note": "Set in config.yaml",
-  "settings.adv": "advanced",
+
+
+
   "settings.no.changes": "No changes",
   "settings.unsaved.one": "1 unsaved change",
   "settings.unsaved.n": "{n} unsaved changes",
-  "settings.save.none": "No changes to save",
-  "settings.save.done": "Saved {n} setting(s). Applied immediately.",
-  "settings.save.restart": "Saved {n} setting(s). Restart to apply remaining changes.",
+
+
+
   "settings.save.error": "save: {msg}",
-  "settings.keys.title": "Keys",
-  "settings.keys.desc": "The admin key and client keys protect this dashboard and the /v1 endpoints.",
-  "settings.keys.label": "Regenerate keys",
-  "settings.keys.help": "Replaces the admin key and the first client key. Programs using the old keys stop working until you update them.",
+
+
+
+
   "settings.keys.btn": "Regenerate keys…",
   "settings.keys.confirm.title": "Regenerate keys?",
   "settings.keys.confirm.body": "The admin key and the first client key both change.\nAnything using the old keys stops working until you update it. A restart is required.",
@@ -546,17 +546,17 @@ const en = {
   "guide.disclaimer": "This guide covers known workflows and failure classes, not every possible provider response. For an unknown error, capture the stage, HTTP/status code and minimal redacted logs. Never include account exports, JWTs, passwords, API tokens or inbox secrets.",
 
   // ---- generator setup -----------------------------------------------------
-  "setup.locate.title": "Connect ZCODEAUTO",
-  "setup.locate.desc": "The generator and proxy tools run the ZCODEAUTO scripts. Point the gateway at that folder once — no config editing, no restart.",
+
+
   "setup.locate.find": "Find it automatically",
   "setup.locate.find.help": "Searches beside the app, your home folder, Documents and common clone paths.",
-  "setup.locate.path_label": "Or enter the folder path (the one containing gen/)",
+
   "setup.locate.path_ph": "Path to the ZCODEAUTO folder",
   "setup.locate.path_aria": "ZCODEAUTO folder path",
   "setup.locate.path_btn": "Use this folder",
   "setup.locate.enter_path": "Enter a folder path first.",
-  "setup.locate.working": "Working…",
-  "setup.locate.connected": "Connected: {path}",
+
+
   "setup.locate.toast": "ZCODEAUTO connected",
   "setup.title": "Environment setup",
   "setup.desc": "The account generator needs a real Python, its packages and a Chromium browser. Checks are read-only. Missing packages/browser downloads can be installed here; Linux OS dependencies may require the server installer.",
@@ -568,10 +568,10 @@ const en = {
   "setup.btn.checking": "Checking...",
   "setup.btn.all_ok": "Everything installed",
   "setup.ready": "Environment ready. All checks passed.",
-  "setup.missing": "Missing requirements found. Review the checks below.",
+
   "setup.checked_at": "Checked at {time}",
   "setup.no_checks": "The server returned no environment checks. Try again or inspect Logs.",
-  "setup.install_failed": "Installation failed — press Install to retry.",
+
   "setup.toast.ready": "Environment ready",
 
   // ---- mail setup ----------------------------------------------------------
@@ -1158,25 +1158,25 @@ const fa = {
 
   // ---- settings view -----------------------------------------------------
   "settings.title": "تنظیمات",
-  "settings.filter.placeholder": "فیلتر تنظیمات…",
-  "settings.filter.aria": "فیلتر تنظیمات",
+
+
   "settings.sections": "بخش‌های تنظیمات",
   "settings.on": "روشن",
   "settings.off": "خاموش",
-  "settings.current": "(جاری)",
-  "settings.config.note": "تعیین‌شده در config.yaml",
-  "settings.adv": "پیشرفته",
+
+
+
   "settings.no.changes": "تغییری نیست",
   "settings.unsaved.one": "۱ تغییر ذخیره‌نشده",
   "settings.unsaved.n": "{n} تغییر ذخیره‌نشده",
-  "settings.save.none": "چیزی برای ذخیره نیست",
-  "settings.save.done": "{n} تنظیم ذخیره شد. بلافاصله اعمال گردید.",
-  "settings.save.restart": "{n} تنظیم ذخیره شد. برای اعمال بقیه تغییرات، دوباره راه‌اندازی کنید.",
+
+
+
   "settings.save.error": "خطا در ذخیره: {msg}",
-  "settings.keys.title": "کلیدها",
-  "settings.keys.desc": "کلید مدیر و کلیدهای مشتری، این داشبورد و نقاط پایانی /v1 را محافظت می‌کنند.",
-  "settings.keys.label": "تولید دوباره کلیدها",
-  "settings.keys.help": "کلید مدیر و نخستین کلید مشتری را جایگزین می‌کند. برنامه‌هایی که از کلیدهای کهنه استفاده می‌کنند تا زمانی که کلیدها را به‌روزرسانی نکنند، کار نمی‌کنند.",
+
+
+
+
   "settings.keys.btn": "تولید دوباره کلیدها…",
   "settings.keys.confirm.title": "کلیدها دوباره تولید شود؟",
   "settings.keys.confirm.body": "هم کلید مدیر و هم نخستین کلید مشتری عوض می‌شوند.\nهرچه از کلیدهای کهنه استفاده کند تا به‌روزرسانی کلیدها، کار نخواهد کرد. راه‌اندازی مجدد لازم است.",
@@ -1613,17 +1613,17 @@ const fa = {
   "guide.disclaimer": "این راهنما کارهای شناخته‌شده و کلاس‌های خطا رو پوشش میده، نه هر پاسخ ممکن ارائه‌دهنده. برای خطای ناشناخته، مرحله، کد HTTP و لاگ حداقلی (بدون اطلاعات حساس) رو ثبت کن. هیچ‌وقت خروجی حساب، JWT، رمز، توکن API یا راز صندوق رو درج نکن.",
 
   // ---- generator setup -----------------------------------------------------
-  "setup.locate.title": "اتصال ZCODEAUTO",
-  "setup.locate.desc": "تولیدکننده و ابزار پروکسی اسکریپت‌های ZCODEAUTO رو اجرا میکنن. درگاه رو یک‌بار به اون پوشه نشون بده — بدون دستکاری تنظیمات، بدون ریستارت.",
+
+
   "setup.locate.find": "پیدا کردن خودکار",
   "setup.locate.find.help": "کنار اپ، پوشه خانگی، Documents و مسیرهای رایج کلاون رو جستجو میکنه.",
-  "setup.locate.path_label": "یا آدرس پوشه رو وارد کن (همونی که gen/ توشه)",
+
   "setup.locate.path_ph": "مسیر پوشه ZCODEAUTO",
   "setup.locate.path_aria": "مسیر پوشه ZCODEAUTO",
   "setup.locate.path_btn": "استفاده از این پوشه",
   "setup.locate.enter_path": "اول مسیر پوشه رو وارد کن.",
-  "setup.locate.working": "در حال کار…",
-  "setup.locate.connected": "اتصال شد: {path}",
+
+
   "setup.locate.toast": "ZCODEAUTO وصل شد",
   "setup.title": "راه‌اندازی محیط",
   "setup.desc": "تولیدکننده حساب به پایتون واقعی، بسته‌ها و یه مرورگر کرومیوم نیاز داره. بررسی‌ها فقط‌خواندن. بسته/مرورگر کم رو میشه اینجا نصب کرد؛ وابستگی‌های سیستمی لینوکس ممکنه به نصب‌کننده سرور نیاز داشته باشن.",
@@ -1635,10 +1635,10 @@ const fa = {
   "setup.btn.checking": "داره بررسی میکنه...",
   "setup.btn.all_ok": "همه نصبه",
   "setup.ready": "محیط آماده. همه بررسی‌ها پاس شد.",
-  "setup.missing": "چیزای کم پیدا شد. بررسی‌های پایین رو نگاه کن.",
+
   "setup.checked_at": "{time} بررسی شد",
   "setup.no_checks": "سرور بررسی محیطی نداد. دوباره امتحان کن یا لاگ‌ها رو نگاه کن.",
-  "setup.install_failed": "نصب شکست — برای تکرار «نصب» رو بزن.",
+
   "setup.toast.ready": "محیط آماده شد",
 
   // ---- mail setup ----------------------------------------------------------

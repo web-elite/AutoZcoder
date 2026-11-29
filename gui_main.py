@@ -426,7 +426,10 @@ def main() -> None:
         exit_requested.set()
         if tray is not None:
             try:
-                tray.stop()
+                if hasattr(tray, "stop"):
+                    tray.stop()
+                else:
+                    tray.hide()
             except Exception:
                 pass
         window = window_ref.get("window")

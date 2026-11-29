@@ -3,7 +3,7 @@ from zcode_gateway.credits import CreditProviderManager, PROVIDERS
 
 def test_provider_catalog_has_expected_glm_sources():
     assert {"zai", "modelscope", "nvidia", "baseten", "wandb",
-            "fireworks", "openrouter"} <= set(PROVIDERS)
+            "fireworks", "regolo", "sarvam", "openrouter"} <= set(PROVIDERS)
     assert PROVIDERS["nvidia"]["model_id"] == "z-ai/glm-5.3-flash"
 
 

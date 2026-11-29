@@ -43,6 +43,7 @@ async def route_openai_chat(request: Request, state: Any, provider_id: str,
     last_body = "provider request failed"
     for index, token in enumerate(keys):
         client = httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False)
+        handed_off = False
         try:
             if payload.get("stream"):
                 upstream_request = client.build_request(
@@ -68,6 +69,7 @@ async def route_openai_chat(request: Request, state: Any, provider_id: str,
                     finally:
                         await response.aclose()
                         await client.aclose()
+                handed_off = True
                 return StreamingResponse(stream(), status_code=response.status_code,
                                          media_type=response.headers.get("content-type", "text/event-stream"),
                                          headers={"cache-control": "no-cache", "x-accel-buffering": "no"})
@@ -94,6 +96,6 @@ async def route_openai_chat(request: Request, state: Any, provider_id: str,
             if index + 1 >= len(keys):
                 return error(502, "provider_transport_error", last_body)
         finally:
-            if not payload.get("stream") or index + 1 < len(keys):
+            if not handed_off:
                 await client.aclose()
     return error(502, "provider_unavailable", last_body)

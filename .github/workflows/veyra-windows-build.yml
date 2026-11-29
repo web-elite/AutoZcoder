@@ -35,7 +35,7 @@ jobs:
           if ($probe.StdErr -notmatch "NoSuitablePythonRuntimeFound") { throw "Expected stderr was not captured: $($probe.StdErr)" }
           $pythonCommand = Get-Command python.exe -ErrorAction Stop
           $runtime = Get-PythonBuildRuntime -Executable $pythonCommand.Source
-          if (-not $runtime) { throw "Could not detect the hosted runner's working Python 3.12/3.13/3.14 runtime" }
+          if (-not $runtime) { throw "Could not detect the hosted runner's working Python 3.12/3.13/3.14/3.15 runtime" }
           Write-Host "PASS: launcher stderr is captured and Python $($runtime.Version) was detected at $($runtime.Executable)."
       - name: Bootstrap all missing prerequisites and build Veyra
         shell: pwsh

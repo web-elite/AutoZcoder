@@ -40,7 +40,7 @@ Write-Host "  python : $py$(if (-not $usingVenv) { '  (no .venv — will NOT pip
 # installing into a shared/system Python mutates the user's machine)
 & $py -c "import PyInstaller" 2>$null
 $needInstaller = $LASTEXITCODE -ne 0
-& $py -c "import yaml, httpx, fastapi, uvicorn, socks, webview, clr, pystray, PIL" 2>$null
+& $py -c "import yaml, httpx, fastapi, uvicorn, socks, webview, pystray, PIL, requests, urllib3, socksio, certifi, truststore, cryptography, importlib.util; assert importlib.util.find_spec('clr')" 2>$null
 $needRuntime = $LASTEXITCODE -ne 0
 if (($needInstaller -or $needRuntime) -and -not $usingVenv) {
     throw "build deps missing and no .venv found at $Here\.venv - " +
@@ -90,28 +90,42 @@ $mintData = @()
 if (Test-Path (Join-Path $mintDir "mint.ts")) {
     $bun = Get-Command bun -ErrorAction SilentlyContinue
     if ($bun) {
-        if (-not (Test-Path (Join-Path $mintDir "node_modules"))) {
-            Write-Host "  installing captcha-mint deps (bun)..." -ForegroundColor Yellow
-            Push-Location $mintDir
-            & bun install
+        # Always sync from the lockfile. An existing node_modules directory can
+        # be stale after switching branches or updating the sidecar dependencies.
+        Write-Host "  installing captcha-mint deps from bun.lock (bun)..." -ForegroundColor Yellow
+        Push-Location $mintDir
+        try {
+            & bun install --frozen-lockfile
+            $bunInstallRc = $LASTEXITCODE
+        } finally {
             Pop-Location
-            if ($LASTEXITCODE -ne 0) { throw "bun install failed in $mintDir" }
         }
+        if ($bunInstallRc -ne 0) { throw "bun install --frozen-lockfile failed in $mintDir (exit $bunInstallRc)" }
+
         Write-Host "  compiling captcha-mint sidecar (bun)..." -ForegroundColor Yellow
         Push-Location $mintDir
-        & bun build --compile --outfile captcha-mint.exe mint.ts
-        $mintRc = $LASTEXITCODE
-        Pop-Location
+        try {
+            & bun build --compile --outfile captcha-mint.exe mint.ts
+            $mintRc = $LASTEXITCODE
+        } finally {
+            Pop-Location
+        }
         if ($mintRc -ne 0) { throw "captcha-mint build failed (exit $mintRc)" }
+    } elseif (Test-Path $mintExe) {
+        Write-Host "  Bun not found - reusing existing local captcha-mint.exe (not rebuilt)" -ForegroundColor Yellow
     } else {
-        Write-Host "  bun not found - reusing existing captcha-mint.exe" -ForegroundColor Yellow
+        throw @"
+Bun is required to build the captcha-mint helper.
+Install Bun from https://bun.com/docs/installation, close and reopen PowerShell,
+then run this script again. The required source is tools\captcha-mint\mint.ts.
+"@
     }
 }
-if (Test-Path $mintExe) {
+if ((Test-Path $mintExe) -and ( (Get-Item $mintExe).Length -gt 0 )) {
     $mintData = @("--add-data", "$mintExe;captcha-mint")
     Write-Host ("  captcha-mint: {0:N1} MB (bundled)" -f ((Get-Item $mintExe).Length / 1MB))
 } else {
-    throw "Required native helper is missing. Install Bun to build it."
+    throw "captcha-mint.exe was not created. Check the Bun output above and retry."
 }
 
 # Generate the Veyra application icon from the vector brand asset.

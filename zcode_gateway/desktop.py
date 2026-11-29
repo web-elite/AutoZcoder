@@ -188,6 +188,8 @@ def create_qt_tray_icon(window, on_exit: Callable[[], None]):
     app = QApplication.instance()
     if app is None:
         raise RuntimeError("Qt application is not initialized")
+    if not QSystemTrayIcon.isSystemTrayAvailable():
+        raise RuntimeError("No compatible Linux system tray is available")
 
     tray = QSystemTrayIcon(QIcon(QPixmap.fromImage(qimage)), app)
     tray.setToolTip("Veyra AI Gateway")

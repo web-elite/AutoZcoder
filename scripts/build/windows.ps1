@@ -70,11 +70,49 @@ function Save-VerifiedDownload {
     }
 }
 
+# Run probe commands through System.Diagnostics.Process rather than PowerShell's
+# native-command pipeline. Older Windows PowerShell versions can turn harmless
+# stderr from py.exe ("No suitable Python runtime found") into a terminating
+# NativeCommandError when ErrorActionPreference is Stop.
+function Invoke-CapturedProcess {
+    param(
+        [Parameter(Mandatory=$true)][string]$FilePath,
+        [Parameter(Mandatory=$true)][string]$Arguments
+    )
+    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
+    $startInfo.FileName = $FilePath
+    $startInfo.Arguments = $Arguments
+    $startInfo.UseShellExecute = $false
+    $startInfo.CreateNoWindow = $true
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+
+    $process = New-Object System.Diagnostics.Process
+    try {
+        $process.StartInfo = $startInfo
+        if (-not $process.Start()) {
+            return [pscustomobject]@{ ExitCode = 1; StdOut = ""; StdErr = "Process did not start" }
+        }
+        $stdout = $process.StandardOutput.ReadToEnd()
+        $stderr = $process.StandardError.ReadToEnd()
+        $process.WaitForExit()
+        return [pscustomobject]@{
+            ExitCode = $process.ExitCode
+            StdOut = $stdout
+            StdErr = $stderr
+        }
+    } catch {
+        return [pscustomobject]@{ ExitCode = 1; StdOut = ""; StdErr = $_.Exception.Message }
+    } finally {
+        $process.Dispose()
+    }
+}
+
 function Test-Python313 {
     param([string]$Executable)
     if (-not $Executable -or -not (Test-Path -LiteralPath $Executable -PathType Leaf)) { return $false }
-    & $Executable -c "import sys; raise SystemExit(0 if sys.version_info[:2] == (3, 13) else 1)" 2>$null | Out-Null
-    return ($LASTEXITCODE -eq 0)
+    $probe = Invoke-CapturedProcess -FilePath $Executable -Arguments '-c "import sys; raise SystemExit(0 if sys.version_info[:2] == (3, 13) else 1)"'
+    return ($probe.ExitCode -eq 0)
 }
 
 function Test-WebView2Runtime {
@@ -108,9 +146,14 @@ if (Test-Python313 $venvPython) {
     $systemPython = $null
     $launcher = Get-Command py.exe -ErrorAction SilentlyContinue
     if ($launcher) {
-        $candidate = (& $launcher.Source -3.13 -c "import sys; print(sys.executable)" 2>$null | Select-Object -Last 1)
-        if ($LASTEXITCODE -eq 0 -and (Test-Python313 ([string]$candidate).Trim())) {
-            $systemPython = ([string]$candidate).Trim()
+        # "No suitable Python runtime found" is an expected result on a fresh
+        # machine. Capture stderr without allowing PowerShell to abort the build.
+        $launcherProbe = Invoke-CapturedProcess -FilePath $launcher.Source -Arguments '-3.13 -c "import sys; print(sys.executable)"'
+        if ($launcherProbe.ExitCode -eq 0) {
+            $candidate = $launcherProbe.StdOut.Trim()
+            if (Test-Python313 $candidate) {
+                $systemPython = $candidate
+            }
         }
     }
     if (-not $systemPython) {

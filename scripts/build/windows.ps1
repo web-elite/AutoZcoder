@@ -278,38 +278,30 @@ $mintDir = Join-Path $Here "tools\captcha-mint"
 $mintExe = Join-Path $mintDir "captcha-mint.exe"
 $mintData = @()
 if (Test-Path (Join-Path $mintDir "mint.ts")) {
-    $bun = Get-Command bun -ErrorAction SilentlyContinue
-    if ($bun) {
-        # Always sync from the lockfile. An existing node_modules directory can
-        # be stale after switching branches or updating the sidecar dependencies.
-        Write-Host "  installing captcha-mint deps from bun.lock (bun)..." -ForegroundColor Yellow
-        Push-Location $mintDir
-        try {
-            & bun install --frozen-lockfile
-            $bunInstallRc = $LASTEXITCODE
-        } finally {
-            Pop-Location
-        }
-        if ($bunInstallRc -ne 0) { throw "bun install --frozen-lockfile failed in $mintDir (exit $bunInstallRc)" }
-
-        Write-Host "  compiling captcha-mint sidecar (bun)..." -ForegroundColor Yellow
-        Push-Location $mintDir
-        try {
-            & bun build --compile --outfile captcha-mint.exe mint.ts
-            $mintRc = $LASTEXITCODE
-        } finally {
-            Pop-Location
-        }
-        if ($mintRc -ne 0) { throw "captcha-mint build failed (exit $mintRc)" }
-    } elseif (Test-Path $mintExe) {
-        Write-Host "  Bun not found - reusing existing local captcha-mint.exe (not rebuilt)" -ForegroundColor Yellow
-    } else {
-        throw @"
-Bun is required to build the captcha-mint helper.
-Install Bun from https://bun.com/docs/installation, close and reopen PowerShell,
-then run this script again. The required source is tools\captcha-mint\mint.ts.
-"@
+    if (-not (Test-Path -LiteralPath $bunExe -PathType Leaf)) {
+        throw "The bootstrapped Bun executable is missing: $bunExe"
     }
+    # Always sync from the lockfile. An existing node_modules directory can
+    # be stale after switching branches or updating the sidecar dependencies.
+    Write-Host "  installing captcha-mint deps from bun.lock (Bun $bunVersion)..." -ForegroundColor Yellow
+    Push-Location $mintDir
+    try {
+        & $bunExe install --frozen-lockfile
+        $bunInstallRc = $LASTEXITCODE
+    } finally {
+        Pop-Location
+    }
+    if ($bunInstallRc -ne 0) { throw "bun install --frozen-lockfile failed in $mintDir (exit $bunInstallRc)" }
+
+    Write-Host "  compiling captcha-mint sidecar (Bun $bunVersion)..." -ForegroundColor Yellow
+    Push-Location $mintDir
+    try {
+        & $bunExe build --compile --outfile captcha-mint.exe mint.ts
+        $mintRc = $LASTEXITCODE
+    } finally {
+        Pop-Location
+    }
+    if ($mintRc -ne 0) { throw "captcha-mint build failed (exit $mintRc)" }
 }
 if ((Test-Path $mintExe) -and ( (Get-Item $mintExe).Length -gt 0 )) {
     $mintData = @("--add-data", "$mintExe;captcha-mint")

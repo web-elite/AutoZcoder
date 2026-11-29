@@ -14,7 +14,7 @@ Run this from the repository root in **64-bit PowerShell**:
 
 The script:
 
-- Checks for an existing, working Python 3.12, 3.13 or 3.14 interpreter, including a Python installed through Windows App Execution Aliases. It runs a real version probe before accepting an alias; merely finding `python.exe` is not enough.
+- Checks for an existing, working Python 3.12, 3.13, 3.14 or 3.15 interpreter, including a Python installed through Windows App Execution Aliases. It runs a real version probe before accepting an alias; merely finding `python.exe` is not enough.
 - Reuses the project's compatible `.venv`, or creates it from the detected interpreter.
 - If no compatible Python runtime exists, downloads CPython's official build/CI NuGet package, verifies it against NuGet's published SHA-512 checksum, and extracts it under `.local/tools`. This avoids relying on the Python Install Manager or legacy `py.exe` launcher exit codes.
 - Installs/repairs pip, installs `requirements/windows.txt` and PyInstaller, and verifies the required imports. Python packages are installed only inside this project's `.venv`.

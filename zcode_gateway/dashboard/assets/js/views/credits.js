@@ -54,6 +54,10 @@ function providerCard(p, signal, reload) {
     ]),
     el("p", { class: "field__help", text: p.offer }),
     el("p", { class: "field__help", text: p.notes }),
+    el("p", { class: "field__help", text: t("credits.limits", { value: p.limits || "—" }) }),
+    el("p", { class: "field__help", text: t("credits.eligibility", { value: p.eligibility || "—" }) }),
+    el("p", { class: "field__help", text: t("credits.commercial", { value: p.commercial_use || "—" }) }),
+    el("p", { class: "field__help", text: t("credits.checked", { value: p.checked_at || "—" }) }),
     el("div", { class: "row row--tight" }, [
       el("a", { href: p.signup_url, target: "_blank", rel: "noopener noreferrer", text: t("credits.signup") }),
       el("a", { href: p.docs_url, target: "_blank", rel: "noopener noreferrer", text: t("credits.docs") }),

@@ -1,0 +1,56 @@
+name: Veyra Windows desktop build
+
+on:
+  push:
+    branches: ["feature/free-glm-credits"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: veyra-windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.3.14"
+      - name: Create the project environment
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python -m pip install --upgrade pip
+          .\.venv\Scripts\python -m pip install -r requirements/windows.txt pyinstaller
+      - name: Build Veyra using the local Windows build script
+        shell: pwsh
+        run: .\scripts\build\windows.ps1 -Clean
+      - name: Smoke-test the frozen gateway
+        shell: pwsh
+        run: |
+          $env:AUDIT_BINARY = (Resolve-Path .\.local\dist\Veyra.exe).Path
+          $python = (Resolve-Path .\.venv\Scripts\python.exe).Path
+          $smoke = (Resolve-Path .\scripts\smoke\frozen_local.py).Path
+          $scratch = Join-Path $env:RUNNER_TEMP "veyra-frozen-smoke"
+          New-Item -ItemType Directory -Path $scratch -Force | Out-Null
+          Push-Location $scratch
+          try {
+            & $python $smoke
+            if ($LASTEXITCODE -ne 0) { throw "Frozen Veyra smoke test failed" }
+          } finally {
+            Pop-Location
+          }
+      - name: Upload the test build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Veyra-Windows-${{ github.sha }}
+          path: .local/dist/Veyra.exe
+          if-no-files-found: error
+          retention-days: 7

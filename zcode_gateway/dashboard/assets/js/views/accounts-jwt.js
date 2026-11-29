@@ -53,7 +53,7 @@ export function importJwt(onImported) {
   let busy = false;
   const submit = button({ label: t("acc.jwt.btn"), variant: "primary" });
   submit.type = "submit";
-  const cancel = button({ label: "Cancel", onClick: close });
+  const cancel = button({ label: t("acc.login.cancel"), onClick: close });
   const form = el("form", {
     class: "modal", role: "dialog", "aria-modal": "true", "aria-labelledby": "jwt-import-title",
     style: { maxWidth: "540px" },

@@ -2,3 +2,4 @@
 -r server.txt
 pywebview[qt]>=6.0,<7.0
 Pillow>=10,<12
+pystray>=0.19,<1.0

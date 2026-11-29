@@ -27,7 +27,7 @@ function providerCard(p, signal, reload) {
     } catch (e) { if (e.name !== "AbortError") toast(e.message, "err"); }
     finally { save.disabled = false; }
   }});
-  const test = button({ label: t("credits.test"), variant: "secondary", onClick: async () => {
+  const test = button({ label: t("credits.test"), variant: "ghost", onClick: async () => {
     test.disabled = true;
     try {
       const result = await api.post("/admin/credits/providers/" + p.id + "/test", {}, { signal });

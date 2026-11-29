@@ -66,3 +66,12 @@ jobs:
           .venv/bin/python -m pip install -r requirements/server.txt -r requirements/dev.txt
       - name: Run tests
         run: .venv/bin/python -m pytest tests -q
+      - name: Validate packaging shell syntax and workflow YAML
+        run: |
+          bash -n scripts/build/linux.sh scripts/build/linux-desktop.sh
+          .venv/bin/python - <<'PY'
+          import yaml
+          from pathlib import Path
+          for name in (".github/workflows/ci.yml", ".github/workflows/release.yml"):
+              yaml.safe_load(Path(name).read_text(encoding="utf-8"))
+          PY

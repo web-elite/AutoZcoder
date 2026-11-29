@@ -297,6 +297,7 @@ async function startApp() {
     onNavigate: (route) => {
       const title = t(titleKey(route.name));
       $("#view-title").textContent = title;
+      $("#view-description").textContent = t("topbar.description." + route.name);
       document.title = title + " · " + t("brand.name");
       markActive(route.name);
     },

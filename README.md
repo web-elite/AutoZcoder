@@ -42,7 +42,8 @@ Choose where the gateway runs. Then [add an account](#adding-accounts) and
 
 | Platform | Start here | Requirements |
 | :--- | :--- | :--- |
-| **Windows desktop** | [Download Veyra.exe](https://github.com/web-elite/AutoZcoder/releases/latest/download/Veyra.exe) | Native app with system tray and auto-start |\n| **Linux desktop** | [Download Veyra](https://github.com/web-elite/AutoZcoder/releases/latest/download/Veyra) | Qt desktop app with native system tray |
+| **Windows desktop** | [Download Veyra.exe](https://github.com/web-elite/AutoZcoder/releases/latest/download/Veyra.exe) | Native app with system tray and auto-start |
+| **Linux desktop** | [Download Veyra](https://github.com/web-elite/AutoZcoder/releases/latest/download/Veyra) | Qt desktop app with native system tray |
 | **Linux VPS** | [Install over SSH](#run-on-a-linux-vps) | x86_64, systemd, glibc 2.35+ |
 | **From source** | [Run locally](#run-from-source) | Python 3.10+; 3.13 recommended |
 
@@ -51,7 +52,13 @@ Choose where the gateway runs. Then [add an account](#adding-accounts) and
 > OS user. Use a **client key** for coding clients. Read [Security](SECURITY.md)
 > before exposing the gateway beyond loopback.
 
-### Run the packaged app (Windows)\n\nDouble-click `Veyra.exe` from the latest release. On first launch it writes its own `config.yaml`, `accounts/`, `logs/` and `gateway.db` **beside the executable** (portable; move the folder anywhere). If that folder is not writable, data falls back to `%LOCALAPPDATA%/Veyra`; existing installations continue using their legacy `ZcodeGateway` data folder until a Veyra profile is initialized.\n\nVeyra registers itself for the current Windows user at sign-in by default. Closing the window hides it in the system tray; choose **Exit Veyra** in the tray menu to stop the gateway. The tray menu also lets you disable auto-start.\n\nDefault port **8788**. Dashboard: <http://127.0.0.1:8788/dash>
+### Run the packaged app (Windows)
+
+Double-click `Veyra.exe` from the latest release. On first launch it writes its own `config.yaml`, `accounts/`, `logs/` and `gateway.db` **beside the executable** (portable; move the folder anywhere). If that folder is not writable, data falls back to `%LOCALAPPDATA%/Veyra`; existing installations continue using their legacy `ZcodeGateway` data folder until a Veyra profile is initialized.
+
+Veyra registers itself for the current Windows user at sign-in by default. Closing the window hides it in the system tray; choose **Exit Veyra** in the tray menu to stop the gateway. The tray menu also lets you disable auto-start.
+
+Default port **8788**. Dashboard: <http://127.0.0.1:8788/dash>
 
 <details>
 <summary><strong>Updating the Windows app</strong></summary>
@@ -65,7 +72,18 @@ failure or timeout. This confirms startup, not successful inference or generatio
 
 </details>
 
-### Run the packaged desktop app (Linux)\n\nDownload the Linux `Veyra` binary, make it executable, and start it from a graphical desktop session:\n\n```bash\nchmod +x Veyra\n./Veyra\n```\n\nThe first launch creates a per-user autostart entry at `~/.config/autostart/veyra.desktop`. Closing the window hides it in the Qt system tray; use **Exit Veyra** to stop the gateway. The tray menu can enable or disable login startup. A compatible desktop system tray is required for hide-to-tray; without one, Veyra leaves the window open. See the [desktop guide](docs/guides/DESKTOP-APP.md) for source installs and runtime packages.\n\n### Run on a Linux VPS
+### Run the packaged desktop app (Linux)
+
+Download the Linux `Veyra` binary, make it executable, and start it from a graphical desktop session:
+
+```bash
+chmod +x Veyra
+./Veyra
+```
+
+The first launch creates a per-user autostart entry at `~/.config/autostart/veyra.desktop`. Closing the window hides it in the Qt system tray; use **Exit Veyra** to stop the gateway. The tray menu can enable or disable login startup. A compatible desktop system tray is required for hide-to-tray; without one, Veyra leaves the window open. See the [desktop guide](docs/guides/DESKTOP-APP.md) for source installs and runtime packages.
+
+### Run on a Linux VPS
 
 On an x86_64 Linux VPS with systemd and glibc 2.35+ (Ubuntu 22.04+ or a
 compatible distribution), run this single command over SSH:

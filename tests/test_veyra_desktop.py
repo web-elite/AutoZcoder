@@ -92,3 +92,20 @@ def test_add_account_schedules_an_initial_quota_refresh():
     assert result["quota_refresh_scheduled"] is True
     assert refreshed == ["quota-on-add"]
     assert state._quota_refresh_tasks == set()
+
+
+@pytest.mark.skipif(__import__("os").name == "nt", reason="POSIX data-directory migration")
+def test_legacy_zcodegateway_user_data_is_preserved(tmp_path, monkeypatch):
+    from zcode_gateway.paths import _per_user_dir
+
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    legacy = tmp_path / "data" / "ZcodeGateway"
+    current = tmp_path / "data" / "Veyra"
+    legacy.mkdir(parents=True)
+    (legacy / "config.yaml").write_text("server: {}\\n", encoding="utf-8")
+    (current / "logs").mkdir(parents=True)
+
+    assert _per_user_dir() == legacy
+
+    (current / "config.yaml").write_text("server: {}\\n", encoding="utf-8")
+    assert _per_user_dir() == current

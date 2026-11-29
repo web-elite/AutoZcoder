@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<title>Zcode Gateway</title>
+<title>Veyra — AI Gateway</title>
+<link rel="icon" type="image/svg+xml" href="/dash/assets/brand/veyra.svg">
 <link rel="stylesheet" href="/dash/assets/css/tokens.css">
 <link rel="stylesheet" href="/dash/assets/css/base.css">
 <link rel="stylesheet" href="/dash/assets/css/layout.css">
@@ -43,10 +44,10 @@
 <div class="app" id="app" hidden>
   <aside class="sidebar" id="sidebar">
     <div class="brand">
-      <span class="brand__mark" aria-hidden="true">Z</span>
+      <img class="brand__mark" src="/dash/assets/brand/veyra.svg" alt="Veyra logo">
       <span class="brand__text">
-        <span class="brand__name">Zcode Gateway</span>
-        <a class="brand__sub" href="https://t.me/B3hnamR" target="_blank" rel="noopener">@B3hnamR</a>
+        <span class="brand__name">VEYRA</span>
+        <span class="brand__sub">AI GATEWAY</span>
       </span>
     </div>
     <nav class="nav" id="nav" aria-label="Sections"></nav>
@@ -64,7 +65,10 @@
     <header class="topbar">
       <button class="btn btn--quiet btn--sm btn--icon nav-toggle" id="nav-toggle"
               type="button" aria-label="Toggle navigation" aria-expanded="false"></button>
-      <h1 class="topbar__title" id="view-title">Server</h1>
+      <div class="topbar__heading">
+        <h1 class="topbar__title" id="view-title">Overview</h1>
+        <p class="topbar__description" id="view-description">Your AI infrastructure, at a glance.</p>
+      </div>
       <span class="topbar__spacer"></span>
       <span class="chip" id="chip-pool" hidden></span>
       <span class="chip" id="chip-zcode" hidden>
@@ -93,8 +97,8 @@
 <div class="overlay" id="login-overlay" hidden>
   <form class="login" id="login-form" autocomplete="off">
     <div class="login__head">
-      <div class="login__mark" aria-hidden="true">Z</div>
-      <div class="login__title">Zcode Gateway</div>
+      <img class="login__mark" src="/dash/assets/brand/veyra.svg" alt="Veyra logo">
+      <div class="login__title">VEYRA</div>
       <p class="login__sub">Enter the admin key to manage this gateway.</p>
     </div>
     <div class="card">

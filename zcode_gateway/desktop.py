@@ -45,7 +45,7 @@ def _launch_argv() -> list[str]:
 
 def _desktop_quote(value: str) -> str:
     # Desktop Entry Exec uses its own quoting rules, not shell parsing.
-    escaped = value.replace("\\", "\\\\").replace('"', '\\"').replace("`", "\\`").replace("$", "\\$")
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
     return '"' + escaped + '"'
 
 

@@ -497,7 +497,7 @@ def main() -> None:
         return True
 
     window.events.closing += on_window_closing
-    gui_backend = "edgechromium" if os.name == "nt" else "gtk"
+    gui_backend = "edgechromium" if os.name == "nt" else "qt"
     webview.start(gui=gui_backend, icon=_brand_icon_path() if os.name != "nt" else None)
 
     if tray is not None:

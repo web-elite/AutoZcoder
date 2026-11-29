@@ -169,14 +169,14 @@ jobs:
             throw "captcha-mint.exe was not built"
           }
           $expected = $env:RELEASE_TAG.Substring(1) + ".0"
-          $version = (Get-Item .\.local\dist\ZcodeGateway.exe).VersionInfo
+          $version = (Get-Item .\.local\dist\Veyra.exe).VersionInfo
           if ($version.FileVersion -ne $expected -or $version.ProductVersion -ne $expected) {
             throw "Built executable version does not match $expected"
           }
       - name: Smoke test the packaged Windows application with dummy state
         shell: pwsh
         run: |
-          $env:AUDIT_BINARY = (Resolve-Path (Join-Path $env:GITHUB_WORKSPACE ".local/dist/ZcodeGateway.exe")).Path
+          $env:AUDIT_BINARY = (Resolve-Path (Join-Path $env:GITHUB_WORKSPACE ".local/dist/Veyra.exe")).Path
           $python = (Resolve-Path .\.venv\Scripts\python.exe).Path
           $smoke = (Resolve-Path .\scripts\smoke\frozen_local.py).Path
           $scratch = Join-Path $env:RUNNER_TEMP "frozen-windows-smoke"
@@ -186,15 +186,15 @@ jobs:
           finally { Pop-Location }
       - name: Checksum Windows release assets
         run: |
-          $h = (Get-FileHash .\.local\dist\ZcodeGateway.exe -Algorithm SHA256).Hash.ToLower()
-          "$h  ZcodeGateway.exe" | Out-File -Encoding ascii .\.local\dist\checksums.sha256
+          $h = (Get-FileHash .\.local\dist\Veyra.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  Veyra.exe" | Out-File -Encoding ascii .\.local\dist\checksums.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: release-windows
           if-no-files-found: error
           include-hidden-files: true
           path: |
-            .local/dist/ZcodeGateway.exe
+            .local/dist/Veyra.exe
             .local/dist/checksums.sha256
 
   build-linux:
@@ -222,15 +222,16 @@ jobs:
           .venv/bin/python -m pip install --upgrade pip
           .venv/bin/python -m pip install -r requirements/server.txt PySocks pyinstaller
       - name: Build Linux binary with embedded native sidecar
-        run: bash scripts/build/linux.sh
+        run: bash scripts/build/linux-desktop.sh
       - name: Verify the native sidecar and runtime library baseline
         run: |
           set -euo pipefail
           test -x tools/captcha-mint/captcha-mint
           test -x .local/dist/ZcodeGateway
+          test -x .local/dist/Veyra
           ldd --version
-          # ldd can succeed while listing unresolved libraries; check both ELFs.
-          for binary in .local/dist/ZcodeGateway tools/captcha-mint/captcha-mint; do
+          # ldd can succeed while listing unresolved libraries; check both ELFs and the native helper.
+          for binary in .local/dist/ZcodeGateway .local/dist/Veyra tools/captcha-mint/captcha-mint; do
             ldd "$binary" | tee "$RUNNER_TEMP/ldd.txt"
             if grep -q 'not found' "$RUNNER_TEMP/ldd.txt"; then
               echo "Unresolved runtime libraries in $binary" >&2
@@ -243,10 +244,14 @@ jobs:
           scratch=$(mktemp -d "$RUNNER_TEMP/frozen-linux-smoke.XXXXXX")
           cd "$scratch"
           "$GITHUB_WORKSPACE/.venv/bin/python" "$GITHUB_WORKSPACE/scripts/smoke/frozen_local.py"
+          export AUDIT_BINARY="$GITHUB_WORKSPACE/.local/dist/Veyra"
+          veyra_scratch=$(mktemp -d "$RUNNER_TEMP/frozen-veyra-linux-smoke.XXXXXX")
+          cd "$veyra_scratch"
+          "$GITHUB_WORKSPACE/.venv/bin/python" "$GITHUB_WORKSPACE/scripts/smoke/frozen_local.py"
       - name: Checksum Linux release assets (sidecar is embedded, not uploaded)
         run: |
           cp install-linux.sh .local/dist/install-linux.sh
-          (cd .local/dist && sha256sum ZcodeGateway install-linux.sh > checksums-linux.sha256)
+          (cd .local/dist && sha256sum ZcodeGateway Veyra install-linux.sh > checksums-linux.sha256)
       - uses: actions/upload-artifact@v4
         with:
           name: release-linux
@@ -254,6 +259,7 @@ jobs:
           include-hidden-files: true
           path: |
             .local/dist/ZcodeGateway
+            .local/dist/Veyra
             .local/dist/checksums-linux.sha256
             .local/dist/install-linux.sh
 
@@ -289,11 +295,11 @@ jobs:
           from pathlib import Path
 
           root = Path("release-assets")
-          manifests = {"checksums.sha256": {"ZcodeGateway.exe"},
-                       "checksums-linux.sha256": {"ZcodeGateway", "install-linux.sh"}}
+          manifests = {"checksums.sha256": {"Veyra.exe"},
+                       "checksums-linux.sha256": {"ZcodeGateway", "Veyra", "install-linux.sh"}}
           expected = set(manifests) | set().union(*manifests.values())
           if {p.name for p in root.iterdir()} != expected:
-              raise SystemExit("Release must contain exactly the five expected asset leafs")
+              raise SystemExit("Release must contain exactly the six expected asset leafs")
           if any(not p.is_file() or p.is_symlink() or p.stat().st_size == 0 for p in root.iterdir()):
               raise SystemExit("Release assets must be nonempty regular files")
           for manifest, payloads in manifests.items():
@@ -327,12 +333,13 @@ jobs:
             *) echo "Refusing to overwrite existing public release $RELEASE_TAG" >&2; exit 1 ;;
           esac
           gh release edit "$RELEASE_TAG" --notes-file "$notes_file"
-      - name: Upload all five assets while the release remains a draft
+      - name: Upload all six assets while the release remains a draft
         run: |
           gh release upload "$RELEASE_TAG" \
-            release-assets/ZcodeGateway.exe \
+            release-assets/Veyra.exe \
             release-assets/checksums.sha256 \
             release-assets/ZcodeGateway \
+            release-assets/Veyra \
             release-assets/checksums-linux.sha256 \
             release-assets/install-linux.sh --clobber
       - name: Verify uploaded assets before publishing
@@ -346,7 +353,7 @@ jobs:
           expected = {p.name for p in Path("release-assets").iterdir()}
           names = [asset["name"] for asset in release["assets"]]
           if not release["isDraft"] or len(names) != len(expected) or set(names) != expected:
-              raise SystemExit("Release must still be a draft with exactly the five expected assets")
+              raise SystemExit("Release must still be a draft with exactly the six expected assets")
           PY
           gh release download "$RELEASE_TAG" --dir uploaded-assets
           python - <<'PY'

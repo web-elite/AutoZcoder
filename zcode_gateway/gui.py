@@ -1,14 +1,14 @@
 """
-Zcode Gateway - desktop client.
+Veyra AI Gateway - legacy desktop client.
 
 A single window that launches the gateway locally and manages a pool of captured
 Zcode accounts: import them from the official Zcode app with one click, see every
 field, refresh tokens, watch the load balancing, and read live stats.
 
     python -m zcode_gateway.gui
-    ZcodeGateway.exe                (frozen build)
+    Veyra.exe                       (frozen build)
 
-Theme: dark + purple. Branding: "Zcode Gateway, Coded by @B3hnamR".
+Theme: graphite + emerald. Branding: "Veyra AI Gateway".
 """
 
 from __future__ import annotations
@@ -36,10 +36,10 @@ from .zcode_detect import ZCODE_DOWNLOAD_URL, detect_zcode, jwt_claims
 from .client_sync import inspect_kilo, sync_kilo
 
 TELEGRAM_URL = "https://t.me/B3hnamR"
-BRAND_TITLE = "Zcode Gateway, Coded by @B3hnamR"
+BRAND_TITLE = "Veyra AI Gateway"
 
 # --------------------------------------------------------------------------- #
-# theme: modern dark — neutral charcoal surfaces, single violet accent
+# theme: Veyra dark — graphite surfaces, emerald accent and champagne highlights
 # --------------------------------------------------------------------------- #
 
 PALETTE = {
@@ -50,17 +50,17 @@ PALETTE = {
     "field":       "#10131a",   # entries, text widgets, tree field
     "stripe":      "#161a22",   # zebra row on the field background
     "border":      "#262c3a",   # hairline borders
-    "accent":      "#8b7cf7",   # primary violet
-    "accent_deep": "#7466e0",   # pressed / active
-    "accent_soft": "#b3a7fb",   # light violet text accent
-    "accent_dim":  "#2c2b45",   # quiet violet fills (selection rows)
+    "accent":      "#40d987",   # primary violet
+    "accent_deep": "#269857",   # pressed / active
+    "accent_soft": "#8bf0b5",   # light violet text accent
+    "accent_dim":  "#10291b",   # quiet violet fills (selection rows)
     "fg":          "#e8eaf0",
     "muted":       "#9aa1b2",
     "faint":       "#666e80",
     "ok":          "#3ddc84",
     "warn":        "#ffc857",
     "err":         "#ff6b7a",
-    "on_accent":   "#0e0b22",   # text on accent fills
+    "on_accent":   "#07120b",   # text on accent fills
 }
 
 # account/model state colors, tuned for the dark background
@@ -69,7 +69,7 @@ STATE_COLORS = {
     "cooling":         "#ffc857",
     "dead":            "#ff6b7a",
     "exhausted":       "#ff6b7a",
-    "paid_exhausted":  "#b3a7fb",
+    "paid_exhausted":  "#d5a952",
     "available":       "#3ddc84",
     "partial":         "#b3a7fb",
     "blocked":         "#ff6b7a",

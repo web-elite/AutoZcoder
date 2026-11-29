@@ -577,7 +577,9 @@ def main() -> None:
         except Exception:
             _desktop_log.exception("WebView loaded event fired, but DOM inspection failed")
 
-    window.events.loaded += on_webview_loaded
+    window_events = getattr(window, "events", None)
+    if window_events is not None and getattr(window_events, "loaded", None) is not None:
+        window_events.loaded += on_webview_loaded
 
     def on_window_closing() -> bool:
         if exit_requested.is_set():
@@ -591,7 +593,8 @@ def main() -> None:
                 _desktop_log.exception("could not hide Veyra to tray; closing instead")
         return True
 
-    window.events.closing += on_window_closing
+    if window_events is not None and getattr(window_events, "closing", None) is not None:
+        window_events.closing += on_window_closing
     gui_backend = "edgechromium" if os.name == "nt" else "qt"
     _desktop_log.info("Starting pywebview: backend=%s url=%s", gui_backend, url)
     webview.start(

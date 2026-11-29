@@ -198,7 +198,7 @@ body { background: var(--bg); }
   border-radius: var(--r-lg);
   margin: 2px 0;
   padding-inline: 12px;
-  transition: background var(--dur-2), color var(--dur-2), transform var(--dur-2);
+  transition: background .16s ease, color .16s ease, transform .16s ease;
 }
 .nav-item:hover { transform: translateX(2px); }
 .nav-item.is-active {

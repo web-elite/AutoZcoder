@@ -34,7 +34,7 @@ def test_worker_publishes_terminal_failure(monkeypatch, error):
     assert gui._server_failed.is_set()
     assert gui._server_error is error
     network = Mock(side_effect=AssertionError("must not probe a failed server"))
-    monkeypatch.setattr(gui.urllib.request, "urlopen", network)
+    monkeypatch.setattr(gui, "_gateway_urlopen", network)
     assert not gui._wait_for("http://127.0.0.1/dash")
     network.assert_not_called()
 
@@ -70,10 +70,31 @@ def test_actual_server_startup_failure_is_terminal_without_retries(monkeypatch, 
     sleep.assert_not_called()
 
 
+def test_gateway_urlopen_disables_environment_proxies(monkeypatch):
+    context = ssl.create_default_context()
+    response = Mock()
+    opener = Mock()
+    opener.open.return_value = response
+    captured = {}
+
+    def build_opener(*handlers):
+        captured["handlers"] = handlers
+        return opener
+
+    monkeypatch.setattr(gui.urllib.request, "build_opener", build_opener)
+    assert gui._gateway_urlopen("http://127.0.0.1:9876/dash",
+                               timeout=2, context=context) is response
+    proxies = [handler for handler in captured["handlers"]
+               if isinstance(handler, gui.urllib.request.ProxyHandler)]
+    assert len(proxies) == 1
+    assert proxies[0].proxies == {}
+    opener.open.assert_called_once_with("http://127.0.0.1:9876/dash", timeout=2)
+
+
 def test_readiness_never_accepts_unowned_listener(monkeypatch):
     monkeypatch.setattr(gui, "_server", SimpleNamespace(started=False))
     network = Mock(side_effect=AssertionError("must wait for own bound listener"))
-    monkeypatch.setattr(gui.urllib.request, "urlopen", network)
+    monkeypatch.setattr(gui, "_gateway_urlopen", network)
     assert not gui._wait_for("http://127.0.0.1/dash", timeout=0.001)
     network.assert_not_called()
 
@@ -86,7 +107,7 @@ def test_update_readiness_requires_exact_nonce(monkeypatch, received, ready):
     response.__enter__ = Mock(return_value=response)
     response.__exit__ = Mock(return_value=False)
     network = Mock(return_value=response)
-    monkeypatch.setattr(gui.urllib.request, "urlopen", network)
+    monkeypatch.setattr(gui, "_gateway_urlopen", network)
     assert gui._wait_for("http://127.0.0.1:9876/dash", timeout=0.001) is ready
     request = network.call_args.args[0]
     assert request.full_url == "http://127.0.0.1:9876/health"

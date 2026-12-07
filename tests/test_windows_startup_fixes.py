@@ -70,6 +70,31 @@ def test_actual_server_startup_failure_is_terminal_without_retries(monkeypatch, 
     sleep.assert_not_called()
 
 
+def test_webview2_uses_writable_profile_and_safe_gpu_default(monkeypatch, tmp_path):
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.delenv("WEBVIEW2_USER_DATA_FOLDER", raising=False)
+    monkeypatch.delenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", raising=False)
+
+    profile = gui._configure_webview_environment()
+
+    assert profile == tmp_path / "ZcodeGateway" / "WebView2"
+    assert profile.is_dir()
+    assert os.environ["WEBVIEW2_USER_DATA_FOLDER"] == str(profile)
+    assert "--disable-gpu" in os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"]
+
+
+def test_webview2_gpu_can_be_enabled_explicitly(monkeypatch, tmp_path):
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+                       "--disable-gpu --some-existing-flag")
+
+    gui._configure_webview_environment(enable_gpu=True)
+
+    arguments = os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"]
+    assert "--disable-gpu" not in arguments
+    assert "--some-existing-flag" in arguments
+
+
 def test_gateway_urlopen_disables_environment_proxies(monkeypatch):
     context = ssl.create_default_context()
     response = Mock()

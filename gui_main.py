@@ -226,7 +226,12 @@ def _server_worker(desktop=None) -> None:
         _server_error = RuntimeError("Gateway stopped")
     except BaseException as exc:
         _server_error = exc
+        _desktop_log.error("Gateway worker crashed: %s: %s", type(exc).__name__, exc,
+                           exc_info=(type(exc), exc, exc.__traceback__))
     finally:
+        if _server_error is None:
+            _server_error = RuntimeError("Gateway worker exited unexpectedly")
+            _desktop_log.error("Gateway worker exited without an exception")
         _server_failed.set()
 
 

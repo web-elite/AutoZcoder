@@ -8,6 +8,7 @@ A single-instance mutex prevents a second exe from fighting over the port.
 from __future__ import annotations
 
 import ctypes
+import logging
 import os
 import secrets
 import ssl
@@ -66,20 +67,44 @@ _last_gateway_context: ssl.SSLContext | None = None
 _server = None
 _server_failed = threading.Event()
 _server_error: BaseException | None = None
+_desktop_log = logging.getLogger("zcode_gateway.desktop")
 
 
 def _fix_streams() -> None:
-    """A --windowed frozen exe has no console; sys.stdout/err may be None.
-    pywebview and the app log through these — give them a real file."""
-    log_dir = os.path.join(os.environ.get("LOCALAPPDATA", "."), "ZcodeGateway")
-    os.makedirs(log_dir, exist_ok=True)
-    path = os.path.join(log_dir, "zcode-gateway.log")
-    for name in ("stdout", "stderr"):
-        try:
-            f = open(path, "a", encoding="utf-8", buffering=1)
-            setattr(sys, name, f)
-        except OSError:
-            pass
+    """Set up durable diagnostics before any desktop startup work."""
+    log_dir = os.path.join(os.environ.get("LOCALAPPDATA") or str(Path.home()), "ZcodeGateway")
+    try:
+        os.makedirs(log_dir, exist_ok=True)
+        path = os.path.join(log_dir, "zcode-gateway.log")
+        for name in ("stdout", "stderr"):
+            try:
+                setattr(sys, name, open(path, "a", encoding="utf-8", buffering=1))
+            except OSError:
+                pass
+        if not any(getattr(handler, "_autozcoder_desktop", False)
+                   for handler in _desktop_log.handlers):
+            handler = logging.FileHandler(path, encoding="utf-8")
+            handler._autozcoder_desktop = True
+            handler.setFormatter(logging.Formatter(
+                "%(asctime)s %(levelname)s %(threadName)s %(message)s"))
+            _desktop_log.addHandler(handler)
+        _desktop_log.setLevel(logging.INFO)
+        _desktop_log.propagate = False
+        _desktop_log.info("Desktop launcher starting; log=%s frozen=%s executable=%s",
+                          path, bool(getattr(sys, "frozen", False)), sys.executable)
+    except Exception:
+        # Diagnostics must never prevent the application from starting.
+        pass
+
+
+def _gateway_urlopen(request, *, timeout: float,
+                     context: ssl.SSLContext | None = None):
+    """Connect directly to our own listener; never route loopback via a system proxy."""
+    handlers = [urllib.request.ProxyHandler({})]
+    if context is not None:
+        handlers.append(urllib.request.HTTPSHandler(context=context))
+    opener = urllib.request.build_opener(*handlers)
+    return opener.open(request, timeout=timeout)
 
 
 def _gateway_context(ca_file: str) -> ssl.SSLContext:
@@ -92,25 +117,43 @@ def _gateway_context(ca_file: str) -> ssl.SSLContext:
 
 def _wait_for(url: str, timeout: float = 30.0, *,
               context: ssl.SSLContext | None = None) -> bool:
-    """Poll the dashboard itself; /health may be local-only on a TLS SAN origin."""
+    """Poll our own dashboard directly and retain the last readiness failure."""
     deadline = time.monotonic() + timeout
     nonce = os.environ.get("ZCODE_GATEWAY_UPDATE_NONCE", "")
     if nonce:
         url = url.rsplit("/", 1)[0] + "/health"
+    attempts = 0
+    last_error: BaseException | None = None
+    _desktop_log.info("Waiting for gateway readiness: url=%s timeout=%.1fs nonce_check=%s",
+                      url, timeout, bool(nonce))
     while time.monotonic() < deadline:
         if _server_failed.is_set():
+            _desktop_log.error("Gateway worker terminated before readiness: %r", _server_error)
             return False
         try:
-            # A different listener on the configured port is not our server.
+            # Do not accept another process listening on the configured port.
             if _server is not None and _server.started:
+                attempts += 1
                 probe = urllib.request.Request(url, headers={"X-AutoZCoder-Update": nonce}) if nonce else url
-                with urllib.request.urlopen(probe, timeout=2, context=context) as r:
-                    if (r.status == 200 and not _server_failed.is_set()
-                            and (not nonce or r.headers.get("X-AutoZCoder-Update") == nonce)):
+                with _gateway_urlopen(probe, timeout=2, context=context) as r:
+                    nonce_matches = not nonce or r.headers.get("X-AutoZCoder-Update") == nonce
+                    if r.status == 200 and not _server_failed.is_set() and nonce_matches:
+                        _desktop_log.info("Gateway readiness confirmed after %d probe(s)", attempts)
                         return True
-        except Exception:
-            pass
+                    last_error = RuntimeError(
+                        f"unexpected readiness response: HTTP {r.status}, nonce_match={nonce_matches}")
+        except Exception as exc:
+            last_error = exc
+            if attempts == 1 or attempts % 10 == 0:
+                _desktop_log.warning("Readiness probe %d failed (%s): %s",
+                                     attempts, type(exc).__name__, exc)
         _server_failed.wait(0.4)
+    _desktop_log.error(
+        "Gateway readiness timed out after %.1fs (%d probes); url=%s; "
+        "server_started=%s; worker_failed=%s; last_error=%s: %s",
+        timeout, attempts, url, bool(_server is not None and _server.started),
+        _server_failed.is_set(), type(last_error).__name__ if last_error else "none",
+        last_error or "no HTTP response received")
     return False
 
 
@@ -296,7 +339,7 @@ def main() -> None:
         # already live — open it in the browser. If it's the old Tkinter build
         # (no /dash route) that returns 404, so surface a clear message instead.
         try:
-            with urllib.request.urlopen(url, timeout=3, context=context) as r:
+            with _gateway_urlopen(url, timeout=3, context=context) as r:
                 if r.status == 200:
                     webbrowser.open(url)
                     return
@@ -310,11 +353,13 @@ def main() -> None:
     native_window = _webview2_available()
     desktop = cfg.desktop if sys.platform == "win32" and native_window else None
     threading.Thread(target=_server_worker, args=(desktop,), daemon=True, name="gateway").start()
+    _desktop_log.info("Gateway worker launched; expected dashboard=%s native_window=%s", url, native_window)
     browser_fallback = False
     if not _wait_for(url, context=context):
         if _server is not None:
             _server.should_exit = True
-        _notify("Zcode Gateway could not start. Check the gateway log for details.")
+        _desktop_log.error("Gateway startup aborted; worker_error=%r", _server_error)
+        _notify("Zcode Gateway could not start. Check %LOCALAPPDATA%\\ZcodeGateway\\zcode-gateway.log for details.")
         raise SystemExit(1) from _server_error
     elif not native_window:
         # native window impossible on this machine: install prompt + browser
@@ -448,7 +493,7 @@ def _shutdown_generator() -> None:
                           data=b"{}", method="POST",
                           headers={"Authorization": "Bearer " + key,
                                    "Content-Type": "application/json"})
-        with _ur.urlopen(req, timeout=90, context=_last_gateway_context) as _:
+        with _gateway_urlopen(req, timeout=90, context=_last_gateway_context) as _:
             pass
     except Exception:
         pass
@@ -457,7 +502,14 @@ def _shutdown_generator() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except Exception:
+    except BaseException as exc:
         import traceback
-        sys.stderr.write(traceback.format_exc()[-1200:] + "\n")
-        raise SystemExit(1)
+        try:
+            _desktop_log.critical("Fatal desktop launcher error: %s: %s",
+                                  type(exc).__name__, exc,
+                                  exc_info=(type(exc), exc, exc.__traceback__))
+            traceback.print_exception(type(exc), exc, exc.__traceback__, file=sys.stderr)
+            sys.stderr.flush()
+        except Exception:
+            pass
+        raise SystemExit(1) from exc

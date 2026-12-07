@@ -107,6 +107,27 @@ def _gateway_urlopen(request, *, timeout: float,
     return opener.open(request, timeout=timeout)
 
 
+def _configure_webview_environment(*, enable_gpu: bool = False) -> Path:
+    """Give WebView2 a writable, isolated profile and safe default GPU flags."""
+    local_app_data = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+    profile = local_app_data / "ZcodeGateway" / "WebView2"
+    profile.mkdir(parents=True, exist_ok=True)
+    os.environ.setdefault("WEBVIEW2_USER_DATA_FOLDER", str(profile))
+
+    arguments = os.environ.get("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "").strip()
+    if enable_gpu:
+        arguments = " ".join(
+            arg for arg in arguments.split() if arg.lower() != "--disable-gpu")
+    elif "--disable-gpu" not in arguments.split():
+        arguments = f"{arguments} --disable-gpu".strip()
+    if arguments:
+        os.environ["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = arguments
+    _desktop_log.info("WebView2 profile=%s gpu_acceleration=%s browser_args=%s",
+                      os.environ["WEBVIEW2_USER_DATA_FOLDER"],
+                      "enabled" if enable_gpu else "disabled", arguments or "(runtime defaults)")
+    return profile
+
+
 def _gateway_context(ca_file: str) -> ssl.SSLContext:
     """Trust the listener certificate only in this GUI's HTTPS requests."""
     context = ssl.create_default_context()
@@ -316,6 +337,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description='Zcode Gateway desktop or headless server')
     parser.add_argument('--headless', action='store_true')
     parser.add_argument('--config')
+    parser.add_argument('--enable-webview-gpu', action='store_true',
+                        help='Enable WebView2 GPU acceleration if the default renderer is unsuitable')
+    parser.add_argument('--debug-webview', action='store_true',
+                        help='Enable WebView2 developer tools for troubleshooting')
     args = parser.parse_args()
     configured = args.config or os.environ.get('ZCODE_GATEWAY_CONFIG')
     if configured:
@@ -381,15 +406,28 @@ def main() -> None:
         _server_failed.wait()
         raise SystemExit(1) from _server_error
 
+    profile = _configure_webview_environment(enable_gpu=args.enable_webview_gpu)
     import webview
     window = webview.create_window(
         "Zcode Gateway", url,
         width=1280, height=800, min_size=(980, 620),
         background_color="#0f1115", text_select=True)
+    window.events.loaded += lambda: _desktop_log.info("WebView2 dashboard loaded: %s", url)
     if desktop is not None:
         tray = _TrayIcon(window, desktop)
         window.events.before_show += tray.install
-    webview.start(gui="edgechromium")
+    try:
+        webview.start(gui="edgechromium", debug=args.debug_webview,
+                      storage_path=str(profile))
+    except BaseException as exc:
+        _desktop_log.error("WebView2 startup failed: %s: %s",
+                           type(exc).__name__, exc,
+                           exc_info=(type(exc), exc, exc.__traceback__))
+        webbrowser.open(url)
+        _notify("The native window could not be opened. The dashboard was opened in your browser.\n\n"
+                "Keep this process running while you use it. See the diagnostic log for details.")
+        _server_failed.wait()
+        raise SystemExit(1) from exc
 
     # The window closed. edgechromium/pythonnet leave non-daemon threads that
     # keep the interpreter — and with it the port and the single-instance
